@@ -1,0 +1,283 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+
+import '../../../common/resources/app_theme.dart';
+import '../../../navigation/route_const.dart';
+import '../product_management_state.dart';
+import 'product_detail_cubit.dart';
+import 'product_detail_state.dart';
+
+const _blue = Color(0xFF0B6EF3);
+const _background = Color(0xFFF7F9FC);
+const _textPrimary = Color(0xFF17233C);
+const _textSecondary = Color(0xFF7C899F);
+const _border = Color(0xFFE2E8F0);
+const _fontFamily = AppTheme.fontFamily;
+
+class ProductDetailPage extends StatelessWidget {
+  const ProductDetailPage({super.key, required this.product});
+
+  final ProductItem product;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ProductDetailCubit(product),
+      child: const _ProductDetailView(),
+    );
+  }
+}
+
+class _ProductDetailView extends StatelessWidget {
+  const _ProductDetailView();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ProductDetailCubit, ProductDetailState>(
+      builder: (context, state) {
+        final product = state.product;
+        return Scaffold(
+          backgroundColor: _background,
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.white,
+            leading: IconButton(
+              onPressed: () => context.pop(),
+              icon: const Icon(Icons.arrow_back_rounded),
+            ),
+            title: const Text(
+              'Chi tiết sản phẩm',
+              style: TextStyle(
+                fontFamily: _fontFamily,
+                color: _textPrimary,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            actions: [
+              IconButton(
+                onPressed: () => context.pushNamed(AppRouteName.productScan),
+                icon: const Icon(Icons.qr_code_scanner_rounded, color: _blue),
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.all(14),
+            children: [
+              _ProductIdentity(product: product),
+              const SizedBox(height: 12),
+              _PriceCard(product: product),
+              if (product.colors.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                const Text('Màu sắc:', style: _boldLabel),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: product.colors
+                      .map(
+                        (color) => ChoiceChip(
+                          label: Text(color),
+                          selected: state.selectedColor == color,
+                          showCheckmark: false,
+                          selectedColor: _blue,
+                          labelStyle: TextStyle(
+                            color: state.selectedColor == color
+                                ? Colors.white
+                                : _textSecondary,
+                          ),
+                          onSelected: (_) => context
+                              .read<ProductDetailCubit>()
+                              .colorChanged(color),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+              if (product.sizes.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                const Text('Kích thước:', style: _boldLabel),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: product.sizes
+                      .map(
+                        (size) => ChoiceChip(
+                          label: Text(size),
+                          selected: state.selectedSize == size,
+                          showCheckmark: false,
+                          selectedColor: _blue,
+                          labelStyle: TextStyle(
+                            color: state.selectedSize == size
+                                ? Colors.white
+                                : _textSecondary,
+                          ),
+                          onSelected: (_) => context
+                              .read<ProductDetailCubit>()
+                              .sizeChanged(size),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+              const SizedBox(height: 18),
+              _StockCard(product: product),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ProductIdentity extends StatelessWidget {
+  const _ProductIdentity({required this.product});
+
+  final ProductItem product;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: _cardDecoration,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 100,
+            height: 122,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0F3F7),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: const Icon(
+              Icons.dry_cleaning_rounded,
+              size: 58,
+              color: Color(0xFF252C36),
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  style: const TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textPrimary,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                Text('SKU:  ${product.sku}', style: _infoStyle),
+                const SizedBox(height: 6),
+                Text(
+                  'Barcode:  ${product.barcode.isEmpty ? '—' : product.barcode}',
+                  style: _infoStyle,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PriceCard extends StatelessWidget {
+  const _PriceCard({required this.product});
+
+  final ProductItem product;
+
+  @override
+  Widget build(BuildContext context) {
+    final format = NumberFormat.decimalPattern('vi');
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDecoration,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${format.format(product.price)}đ',
+              style: const TextStyle(
+                fontFamily: _fontFamily,
+                color: _textPrimary,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Text(
+            'Giá vốn: ${format.format(product.costPrice)}đ',
+            style: _infoStyle,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StockCard extends StatelessWidget {
+  const _StockCard({required this.product});
+
+  final ProductItem product;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDecoration,
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Text('Tồn kho', style: _boldLabel),
+              const Spacer(),
+              Text('${product.stock}', style: _boldLabel),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: _border),
+          ...product.branchStocks.entries.map(
+            (entry) => Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.location_on_outlined,
+                    size: 16,
+                    color: _blue,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(entry.key)),
+                  Text('${entry.value}', style: _boldLabel),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+const _boldLabel = TextStyle(
+  fontFamily: _fontFamily,
+  color: _textPrimary,
+  fontSize: 12,
+  fontWeight: FontWeight.w700,
+);
+const _infoStyle = TextStyle(
+  fontFamily: _fontFamily,
+  color: _textSecondary,
+  fontSize: 11,
+);
+final _cardDecoration = BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.circular(10),
+  border: Border.all(color: _border),
+);

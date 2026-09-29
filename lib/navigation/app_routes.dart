@@ -7,9 +7,25 @@ import '../features/authentication/reset_password/reset_password_page.dart';
 import '../features/authentication/sign_in/sign_in_page.dart';
 import '../features/authentication/sign_up/sign_up_page.dart';
 import '../features/home/home_page.dart';
+import '../features/customer_management/customer_detail/customer_detail_page.dart';
+import '../features/customer_management/customer_management_page.dart';
+import '../features/customer_management/customer_management_state.dart';
+import '../features/inventory_alert/inventory_alert_page.dart';
+import '../features/inventory_management/inventory_management_page.dart';
+import '../features/inventory_management/inventory_detail_page.dart';
+import '../features/inventory_management/inventory_list_page.dart';
+import '../features/inventory_management/inventory_management_state.dart';
+import '../features/inventory_management/stocktake/stocktake_confirmation_page.dart';
+import '../features/inventory_management/stocktake/stocktake_page.dart';
+import '../features/more/more_page.dart';
 import '../features/order_management/order_detail/order_detail_page.dart';
 import '../features/order_management/order_filter/order_filter_page.dart';
 import '../features/order_management/order_management_page.dart';
+import '../features/product_management/product_editor/product_editor_page.dart';
+import '../features/product_management/product_detail/product_detail_page.dart';
+import '../features/product_management/product_management_page.dart';
+import '../features/product_management/product_management_state.dart';
+import '../features/product_management/product_scan/product_scan_page.dart';
 import 'route_const.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
@@ -70,6 +86,87 @@ final goRouterProvider = Provider((ref) {
           child: OrderDetailPage(
             orderCode: state.extra as String? ?? '#OD20260901',
           ),
+        ),
+      ),
+      GoRoute(
+        name: AppRouteName.more,
+        path: AppRoutePath.more,
+        pageBuilder: (context, state) => const CupertinoPage(child: MorePage()),
+      ),
+      GoRoute(
+        name: AppRouteName.productManagement,
+        path: AppRoutePath.productManagement,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: ProductManagementPage()),
+      ),
+      GoRoute(
+        name: AppRouteName.productEditor,
+        path: AppRoutePath.productEditor,
+        pageBuilder: (context, state) => CupertinoPage(
+          child: ProductEditorPage(product: state.extra as ProductItem?),
+        ),
+      ),
+      GoRoute(
+        name: AppRouteName.productDetail,
+        path: AppRoutePath.productDetail,
+        pageBuilder: (context, state) => CupertinoPage(
+          child: ProductDetailPage(product: state.extra! as ProductItem),
+        ),
+      ),
+      GoRoute(
+        name: AppRouteName.productScan,
+        path: AppRoutePath.productScan,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: ProductScanPage()),
+      ),
+      GoRoute(
+        name: AppRouteName.inventoryManagement,
+        path: AppRoutePath.inventoryManagement,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: InventoryManagementPage()),
+      ),
+      GoRoute(
+        name: AppRouteName.inventoryList,
+        path: AppRoutePath.inventoryList,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: InventoryListPage()),
+      ),
+      GoRoute(
+        name: AppRouteName.inventoryDetail,
+        path: AppRoutePath.inventoryDetail,
+        pageBuilder: (context, state) => CupertinoPage(
+          child: InventoryDetailPage(item: state.extra! as InventoryItem),
+        ),
+      ),
+      GoRoute(
+        name: AppRouteName.stocktake,
+        path: AppRoutePath.stocktake,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: StocktakePage()),
+      ),
+      GoRoute(
+        name: AppRouteName.stocktakeConfirmation,
+        path: AppRoutePath.stocktakeConfirmation,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: StocktakeConfirmationPage()),
+      ),
+      GoRoute(
+        name: AppRouteName.lowStockAlerts,
+        path: AppRoutePath.lowStockAlerts,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: InventoryAlertPage()),
+      ),
+      GoRoute(
+        name: AppRouteName.customerManagement,
+        path: AppRoutePath.customerManagement,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: CustomerManagementPage()),
+      ),
+      GoRoute(
+        name: AppRouteName.customerDetail,
+        path: AppRoutePath.customerDetail,
+        pageBuilder: (context, state) => CupertinoPage(
+          child: CustomerDetailPage(customer: state.extra! as CustomerItem),
         ),
       ),
     ],

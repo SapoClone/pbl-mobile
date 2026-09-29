@@ -7,6 +7,10 @@ import '../../../../core/api/response/authentication/sign_in/sign_in_response.da
 import '../../../../core/data/base/result.dart';
 import '../../../../core/storage/storage_repository.dart';
 
+// Temporary fallback while the authentication API is unavailable.
+// Set this to false when the backend is ready again.
+const _useLocalAuthentication = true;
+
 /// TODO: This repository is for template purpose
 ///
 abstract class AuthenticationRepository {
@@ -30,6 +34,16 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
 
   @override
   Future<Result<SignInResponse>> signIn({required SignInBody body}) async {
+    if (_useLocalAuthentication) {
+      const localResponse = SignInResponse(
+        userId: 'local-user',
+        accessToken: 'local-access-token',
+        refreshToken: 'local-refresh-token',
+        tokenExpires: 0,
+      );
+      return Result.success(localResponse);
+    }
+
     try {
       final result = await _apiService.signIn(body: body);
       await Future.wait([
@@ -44,6 +58,10 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
 
   @override
   Future<Result<void>> register({required RegisterBody body}) async {
+    if (_useLocalAuthentication) {
+      return Result<void>.success(null);
+    }
+
     try {
       await _apiService.register(body: body);
       return Result<void>.success(null);

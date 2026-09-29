@@ -82,6 +82,10 @@ class _HomeView extends StatelessWidget {
                 context.goNamed(AppRouteName.orderManagement);
                 return;
               }
+              if (index == 4) {
+                context.goNamed(AppRouteName.more);
+                return;
+              }
               context.read<HomeCubit>().navigationChanged(index);
               if (index != 0) {
                 ScaffoldMessenger.of(context)
@@ -271,7 +275,10 @@ class _DashboardContent extends StatelessWidget {
         const SizedBox(height: 12),
         _BestSellingCard(products: state.bestSellingProducts),
         const SizedBox(height: 12),
-        _LowStockAlert(count: state.lowStockCount),
+        _LowStockAlert(
+          count: state.lowStockCount,
+          onTap: () => context.pushNamed(AppRouteName.lowStockAlerts),
+        ),
       ],
     );
   }
@@ -539,37 +546,42 @@ class _BestSellingCard extends StatelessWidget {
 }
 
 class _LowStockAlert extends StatelessWidget {
-  const _LowStockAlert({required this.count});
+  const _LowStockAlert({required this.count, required this.onTap});
 
   final int count;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF1F1),
+    return Material(
+      color: const Color(0xFFFFF1F1),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.warning_amber_rounded, color: _red, size: 23),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              '$count products are low in stock',
-              style: const TextStyle(
-                fontFamily: _fontFamily,
-                color: _red,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                fontFeatures: _tabularFigures,
-                letterSpacing: 0,
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Row(
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: _red, size: 23),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '$count products are low in stock',
+                  style: const TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _red,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: _tabularFigures,
+                    letterSpacing: 0,
+                  ),
+                ),
               ),
-            ),
+              const Icon(Icons.chevron_right_rounded, color: _red),
+            ],
           ),
-          const Icon(Icons.chevron_right_rounded, color: _red),
-        ],
+        ),
       ),
     );
   }
