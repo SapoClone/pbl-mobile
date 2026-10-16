@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
+import '../authentication/data/repository/authentication_repository.dart';
 import 'order_filter/order_filter_state.dart';
 import 'order_management_cubit.dart';
 import 'order_management_state.dart';
@@ -26,8 +28,11 @@ class OrderManagementPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
-      create: (_) => OrderManagementCubit()..loadOrders(),
+      create: (_) => OrderManagementCubit(
+        fixedBranch: auth.canManageMultipleBranches ? null : auth.activeBranch,
+      )..loadOrders(),
       child: const _OrderManagementView(),
     );
   }
@@ -67,6 +72,8 @@ class _OrderManagementView extends StatelessWidget {
             onSelected: (index) {
               if (index == 0) {
                 context.goNamed(AppRouteName.home);
+              } else if (index == 3) {
+                context.goNamed(AppRouteName.reports);
               } else if (index == 4) {
                 context.goNamed(AppRouteName.more);
               } else if (index != 1) {

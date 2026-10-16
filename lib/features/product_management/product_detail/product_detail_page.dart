@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../common/resources/app_theme.dart';
+import '../../../core/di/di.dart';
 import '../../../navigation/route_const.dart';
+import '../../authentication/data/repository/authentication_repository.dart';
 import '../product_management_state.dart';
 import 'product_detail_cubit.dart';
 import 'product_detail_state.dart';
@@ -228,6 +230,12 @@ class _StockCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
+    final stocks = auth.canManageMultipleBranches
+        ? product.branchStocks
+        : <String, int>{
+            auth.activeBranch: product.branchStocks[auth.activeBranch] ?? 0,
+          };
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: _cardDecoration,
@@ -237,12 +245,15 @@ class _StockCard extends StatelessWidget {
             children: [
               const Text('Tồn kho', style: _boldLabel),
               const Spacer(),
-              Text('${product.stock}', style: _boldLabel),
+              Text(
+                '${stocks.values.fold(0, (sum, value) => sum + value)}',
+                style: _boldLabel,
+              ),
             ],
           ),
           const SizedBox(height: 12),
           const Divider(height: 1, color: _border),
-          ...product.branchStocks.entries.map(
+          ...stocks.entries.map(
             (entry) => Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Row(

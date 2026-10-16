@@ -26,6 +26,12 @@ import '../features/product_management/product_detail/product_detail_page.dart';
 import '../features/product_management/product_management_page.dart';
 import '../features/product_management/product_management_state.dart';
 import '../features/product_management/product_scan/product_scan_page.dart';
+import '../features/report/report_page.dart';
+import '../features/report/report_state.dart';
+import '../features/notification/notification_page.dart';
+import '../features/profile/profile_page.dart';
+import '../core/di/di.dart';
+import '../features/authentication/data/repository/authentication_repository.dart';
 import 'route_const.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
@@ -168,6 +174,57 @@ final goRouterProvider = Provider((ref) {
         pageBuilder: (context, state) => CupertinoPage(
           child: CustomerDetailPage(customer: state.extra! as CustomerItem),
         ),
+      ),
+      GoRoute(
+        name: AppRouteName.reports,
+        path: AppRoutePath.reports,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: ReportPage()),
+      ),
+      GoRoute(
+        name: AppRouteName.reportDetail,
+        path: AppRoutePath.reportDetail,
+        redirect: (context, state) {
+          final type = state.extra as ReportDetailType?;
+          if (type == ReportDetailType.branches &&
+              !getIt<AuthenticationRepository>().canManageMultipleBranches) {
+            return AppRoutePath.reports;
+          }
+          return null;
+        },
+        pageBuilder: (context, state) => CupertinoPage(
+          child: ReportDetailPage(
+            type: state.extra as ReportDetailType? ?? ReportDetailType.sales,
+          ),
+        ),
+      ),
+      GoRoute(
+        name: AppRouteName.notifications,
+        path: AppRoutePath.notifications,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: NotificationPage()),
+      ),
+      GoRoute(
+        name: AppRouteName.profile,
+        path: AppRoutePath.profile,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: ProfilePage()),
+      ),
+      GoRoute(
+        name: AppRouteName.changeBranch,
+        path: AppRoutePath.changeBranch,
+        redirect: (context, state) =>
+            getIt<AuthenticationRepository>().canManageMultipleBranches
+            ? null
+            : AppRoutePath.profile,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: ChangeBranchPage()),
+      ),
+      GoRoute(
+        name: AppRouteName.changePassword,
+        path: AppRoutePath.changePassword,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: ChangePasswordPage()),
       ),
     ],
   );

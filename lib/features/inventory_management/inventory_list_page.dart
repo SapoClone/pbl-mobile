@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
+import '../authentication/data/repository/authentication_repository.dart';
 import 'inventory_management_cubit.dart';
 import 'inventory_management_state.dart';
 
@@ -21,8 +23,13 @@ class InventoryListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
-      create: (_) => InventoryManagementCubit()..loadInventory(),
+      create: (_) => InventoryManagementCubit(
+        initialWarehouse: auth.canManageMultipleBranches
+            ? 'All warehouses'
+            : auth.activeBranch,
+      )..loadInventory(),
       child: const _InventoryListView(),
     );
   }

@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
+import '../authentication/data/repository/authentication_repository.dart';
 import 'inventory_management_cubit.dart';
 import 'inventory_management_state.dart';
 
@@ -23,8 +25,13 @@ class InventoryManagementPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
-      create: (_) => InventoryManagementCubit()..loadInventory(),
+      create: (_) => InventoryManagementCubit(
+        initialWarehouse: auth.canManageMultipleBranches
+            ? 'All warehouses'
+            : auth.activeBranch,
+      )..loadInventory(),
       child: const _InventoryOverviewView(),
     );
   }
@@ -37,6 +44,8 @@ class _InventoryOverviewView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<InventoryManagementCubit, InventoryManagementState>(
       builder: (context, state) {
+        final canManageMultipleBranches =
+            getIt<AuthenticationRepository>().canManageMultipleBranches;
         return Scaffold(
           backgroundColor: _background,
           appBar: AppBar(
@@ -77,7 +86,10 @@ class _InventoryOverviewView extends StatelessWidget {
                     children: [
                       const Text('Chi nhánh:', style: _labelStyle),
                       const SizedBox(height: 7),
-                      _BranchDropdown(value: state.selectedWarehouse),
+                      if (canManageMultipleBranches)
+                        _BranchDropdown(value: state.selectedWarehouse)
+                      else
+                        _LockedBranch(value: state.selectedWarehouse),
                       const SizedBox(height: 13),
                       Row(
                         children: [
@@ -124,8 +136,10 @@ class _InventoryOverviewView extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      _BranchStockCard(items: state.items),
-                      const SizedBox(height: 14),
+                      if (canManageMultipleBranches) ...[
+                        _BranchStockCard(items: state.items),
+                        const SizedBox(height: 14),
+                      ],
                       SizedBox(
                         height: 48,
                         child: FilledButton.icon(
@@ -163,7 +177,7 @@ class _BranchDropdown extends StatelessWidget {
           borderSide: const BorderSide(color: _border),
         ),
       ),
-      items: const ['All warehouses', 'Hai Chau', 'Thanh Khe', 'Son Tra']
+      items: const ['All warehouses', 'Hải Châu', 'Thanh Khê', 'Sơn Trà']
           .map((branch) => DropdownMenuItem(value: branch, child: Text(branch)))
           .toList(),
       onChanged: (value) {
@@ -173,6 +187,30 @@ class _BranchDropdown extends StatelessWidget {
       },
     );
   }
+}
+
+class _LockedBranch extends StatelessWidget {
+  const _LockedBranch({required this.value});
+
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: _border),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.location_on_outlined, color: _blue, size: 19),
+        const SizedBox(width: 8),
+        Text(value, style: _labelStyle),
+      ],
+    ),
+  );
 }
 
 class _MetricCard extends StatelessWidget {

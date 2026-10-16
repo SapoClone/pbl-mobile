@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common/resources/app_theme.dart';
+import '../../../core/di/di.dart';
 import '../../../navigation/route_const.dart';
+import '../../authentication/data/repository/authentication_repository.dart';
 import 'stocktake_cubit.dart';
 import 'stocktake_state.dart';
 
@@ -18,8 +20,9 @@ class StocktakePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
-      create: (_) => StocktakeCubit(),
+      create: (_) => StocktakeCubit(initialWarehouse: auth.activeBranch),
       child: const _StocktakeView(),
     );
   }
@@ -32,6 +35,8 @@ class _StocktakeView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<StocktakeCubit, StocktakeState>(
       builder: (context, state) {
+        final canManageMultipleBranches =
+            getIt<AuthenticationRepository>().canManageMultipleBranches;
         return Scaffold(
           backgroundColor: _background,
           appBar: AppBar(
@@ -54,25 +59,53 @@ class _StocktakeView extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text('Chọn kho', style: _labelStyle),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: state.warehouse,
-                decoration: _inputDecoration(),
-                items: const ['Hải Châu', 'Thanh Khê', 'Sơn Trà']
-                    .map(
-                      (warehouse) => DropdownMenuItem(
-                        value: warehouse,
-                        child: Text(warehouse),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    context.read<StocktakeCubit>().warehouseChanged(value);
-                  }
-                },
+              Text(
+                canManageMultipleBranches ? 'Chọn kho' : 'Chi nhánh kiểm kho',
+                style: _labelStyle,
               ),
+              const SizedBox(height: 8),
+              if (canManageMultipleBranches)
+                DropdownButtonFormField<String>(
+                  initialValue: state.warehouse,
+                  decoration: _inputDecoration(),
+                  items: const ['Hải Châu', 'Thanh Khê', 'Sơn Trà']
+                      .map(
+                        (warehouse) => DropdownMenuItem(
+                          value: warehouse,
+                          child: Text(warehouse),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      context.read<StocktakeCubit>().warehouseChanged(value);
+                    }
+                  },
+                )
+              else
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: _border),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        color: _blue,
+                        size: 19,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(state.warehouse, style: _labelStyle),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 18),
               const Text('Quét mã sản phẩm', style: _labelStyle),
               const SizedBox(height: 8),

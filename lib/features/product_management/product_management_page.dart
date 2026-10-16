@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
+import '../authentication/data/repository/authentication_repository.dart';
 import 'product_management_cubit.dart';
 import 'product_management_state.dart';
 
@@ -146,9 +148,13 @@ class _ProductTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stockColor = product.stock == 0
+    final auth = getIt<AuthenticationRepository>();
+    final stock = auth.canManageMultipleBranches
+        ? product.stock
+        : product.branchStocks[auth.activeBranch] ?? 0;
+    final stockColor = stock == 0
         ? _red
-        : product.stock <= 10
+        : stock <= 10
         ? _orange
         : _green;
     return Material(
@@ -207,7 +213,7 @@ class _ProductTile extends StatelessWidget {
                     Row(
                       children: [
                         Text(
-                          'Tồn: ${product.stock}',
+                          'Tồn: $stock',
                           style: TextStyle(
                             fontFamily: _fontFamily,
                             color: stockColor,

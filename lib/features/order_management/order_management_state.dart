@@ -12,15 +12,17 @@ class OrderSummary extends Equatable {
     required this.channel,
     required this.amount,
     required this.status,
+    required this.branch,
   });
 
   final String code;
   final String channel;
   final int amount;
   final OrderStatus status;
+  final String branch;
 
   @override
-  List<Object> get props => [code, channel, amount, status];
+  List<Object> get props => [code, channel, amount, status, branch];
 }
 
 class TopSellingProduct extends Equatable {
@@ -41,6 +43,7 @@ class OrderManagementState extends Equatable {
     this.selectedFilter = OrderFilter.all,
     this.searchQuery = '',
     this.lowStockCount = 0,
+    this.fixedBranch,
     this.errorMessage,
   });
 
@@ -50,6 +53,7 @@ class OrderManagementState extends Equatable {
   final OrderFilter selectedFilter;
   final String searchQuery;
   final int lowStockCount;
+  final String? fixedBranch;
   final String? errorMessage;
 
   List<OrderSummary> get visibleOrders {
@@ -66,7 +70,9 @@ class OrderManagementState extends Equatable {
               normalizedQuery.isEmpty ||
               order.code.toLowerCase().contains(normalizedQuery) ||
               order.channel.toLowerCase().contains(normalizedQuery);
-          return matchesFilter && matchesSearch;
+          final matchesBranch =
+              fixedBranch == null || order.branch == fixedBranch;
+          return matchesFilter && matchesSearch && matchesBranch;
         })
         .toList(growable: false);
   }
@@ -78,6 +84,7 @@ class OrderManagementState extends Equatable {
     OrderFilter? selectedFilter,
     String? searchQuery,
     int? lowStockCount,
+    String? fixedBranch,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -88,6 +95,7 @@ class OrderManagementState extends Equatable {
       selectedFilter: selectedFilter ?? this.selectedFilter,
       searchQuery: searchQuery ?? this.searchQuery,
       lowStockCount: lowStockCount ?? this.lowStockCount,
+      fixedBranch: fixedBranch ?? this.fixedBranch,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
@@ -100,6 +108,7 @@ class OrderManagementState extends Equatable {
     selectedFilter,
     searchQuery,
     lowStockCount,
+    fixedBranch,
     errorMessage,
   ];
 }

@@ -1,0 +1,92 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../authentication/data/repository/authentication_repository.dart';
+import 'profile_state.dart';
+
+class ProfileCubit extends Cubit<ProfileState> {
+  ProfileCubit({required AuthenticationRepository authenticationRepository})
+    : _authenticationRepository = authenticationRepository,
+      super(
+        ProfileState(
+          name: authenticationRepository.currentAccount?.name ?? 'Nguyễn Văn A',
+          role:
+              authenticationRepository.currentAccount?.roleLabel ??
+              'Chủ cửa hàng',
+          branch: authenticationRepository.activeBranch,
+        ),
+      );
+
+  final AuthenticationRepository _authenticationRepository;
+
+  void notificationsChanged(bool value) =>
+      emit(state.copyWith(notificationsEnabled: value));
+  bool get canManageMultipleBranches =>
+      _authenticationRepository.canManageMultipleBranches;
+
+  void branchChanged(String value) {
+    if (!canManageMultipleBranches) return;
+    emit(state.copyWith(branch: value));
+  }
+
+  void confirmBranch() {
+    if (!canManageMultipleBranches) return;
+    final value = state.branch;
+    _authenticationRepository.changeActiveBranch(value);
+    emit(state.copyWith(branch: _authenticationRepository.activeBranch));
+  }
+
+  void currentPasswordChanged(String value) => emit(
+    state.copyWith(
+      currentPassword: value,
+      clearPasswordError: true,
+      passwordChanged: false,
+    ),
+  );
+  void newPasswordChanged(String value) => emit(
+    state.copyWith(
+      newPassword: value,
+      clearPasswordError: true,
+      passwordChanged: false,
+    ),
+  );
+  void confirmPasswordChanged(String value) => emit(
+    state.copyWith(
+      confirmPassword: value,
+      clearPasswordError: true,
+      passwordChanged: false,
+    ),
+  );
+
+  bool changePassword() {
+    if (state.currentPassword.isEmpty ||
+        state.newPassword.isEmpty ||
+        state.confirmPassword.isEmpty) {
+      emit(state.copyWith(passwordError: 'Vui lòng nhập đầy đủ thông tin.'));
+      return false;
+    }
+    if (state.currentPassword != '123456') {
+      emit(state.copyWith(passwordError: 'Mật khẩu hiện tại không đúng.'));
+      return false;
+    }
+    if (state.newPassword.length < 6) {
+      emit(state.copyWith(passwordError: 'Mật khẩu mới cần ít nhất 6 ký tự.'));
+      return false;
+    }
+    if (state.newPassword != state.confirmPassword) {
+      emit(state.copyWith(passwordError: 'Mật khẩu xác nhận không khớp.'));
+      return false;
+    }
+    emit(
+      state.copyWith(
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: '',
+        clearPasswordError: true,
+        passwordChanged: true,
+      ),
+    );
+    return true;
+  }
+
+  Future<void> logout() async => _authenticationRepository.logout();
+}

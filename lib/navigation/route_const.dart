@@ -20,6 +20,12 @@ abstract class AppRouteName {
   static const lowStockAlerts = 'low-stock-alerts';
   static const customerManagement = 'customer-management';
   static const customerDetail = 'customer-detail';
+  static const reports = 'reports';
+  static const reportDetail = 'report-detail';
+  static const notifications = 'notifications';
+  static const profile = 'profile';
+  static const changeBranch = 'change-branch';
+  static const changePassword = 'change-password';
 }
 
 abstract class AppRoutePath {
@@ -44,4 +50,10 @@ abstract class AppRoutePath {
   static const lowStockAlerts = '/inventory/alerts';
   static const customerManagement = '/customers';
   static const customerDetail = '/customers/detail';
+  static const reports = '/reports';
+  static const reportDetail = '/reports/detail';
+  static const notifications = '/notifications';
+  static const profile = '/profile';
+  static const changeBranch = '/profile/branch';
+  static const changePassword = '/profile/password';
 }

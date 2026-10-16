@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
+import '../authentication/data/repository/authentication_repository.dart';
 import '../inventory_management/inventory_management_state.dart';
 import 'inventory_alert_cubit.dart';
 import 'inventory_alert_state.dart';
@@ -22,8 +24,11 @@ class InventoryAlertPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
-      create: (_) => InventoryAlertCubit()..loadAlerts(),
+      create: (_) => InventoryAlertCubit(
+        branch: auth.canManageMultipleBranches ? null : auth.activeBranch,
+      )..loadAlerts(),
       child: const _InventoryAlertView(),
     );
   }

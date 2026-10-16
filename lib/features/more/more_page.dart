@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
+import '../authentication/data/repository/authentication_repository.dart';
 
 const _blue = Color(0xFF0B6EF3);
 const _blueLight = Color(0xFFEAF3FF);
@@ -17,6 +19,8 @@ class MorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final canManageMultipleBranches =
+        getIt<AuthenticationRepository>().canManageMultipleBranches;
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
@@ -60,7 +64,9 @@ class MorePage extends StatelessWidget {
           _ManagementTile(
             icon: Icons.warehouse_outlined,
             title: 'Tồn kho',
-            subtitle: 'Tổng quan và tồn kho theo chi nhánh',
+            subtitle: canManageMultipleBranches
+                ? 'Tổng quan và tồn kho theo chi nhánh'
+                : 'Tồn kho tại chi nhánh đang quản lý',
             onTap: () => context.pushNamed(AppRouteName.inventoryManagement),
           ),
           const SizedBox(height: 10),
@@ -84,6 +90,32 @@ class MorePage extends StatelessWidget {
             subtitle: 'Danh sách và lịch sử mua hàng',
             onTap: () => context.pushNamed(AppRouteName.customerManagement),
           ),
+          const SizedBox(height: 18),
+          const Text(
+            'Tài khoản & tiện ích',
+            style: TextStyle(
+              fontFamily: _fontFamily,
+              color: _textSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _ManagementTile(
+            icon: Icons.notifications_none_rounded,
+            title: 'Thông báo',
+            subtitle: 'Đơn hàng, tồn kho và hoạt động cửa hàng',
+            onTap: () => context.pushNamed(AppRouteName.notifications),
+          ),
+          const SizedBox(height: 10),
+          _ManagementTile(
+            icon: Icons.person_outline_rounded,
+            title: 'Tài khoản',
+            subtitle: canManageMultipleBranches
+                ? 'Hồ sơ, chi nhánh và bảo mật'
+                : 'Hồ sơ và bảo mật tài khoản',
+            onTap: () => context.pushNamed(AppRouteName.profile),
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBarTheme(
@@ -103,13 +135,22 @@ class MorePage extends StatelessWidget {
                   : FontWeight.w400,
             ),
           ),
+          iconTheme: WidgetStateProperty.resolveWith(
+            (states) => IconThemeData(
+              color: states.contains(WidgetState.selected)
+                  ? _blue
+                  : _textSecondary,
+              size: 22,
+            ),
+          ),
         ),
         child: NavigationBar(
           selectedIndex: 4,
           onDestinationSelected: (index) {
             if (index == 0) context.goNamed(AppRouteName.home);
             if (index == 1) context.goNamed(AppRouteName.orderManagement);
-            if (index != 0 && index != 1 && index != 4) {
+            if (index == 3) context.goNamed(AppRouteName.reports);
+            if (index != 0 && index != 1 && index != 3 && index != 4) {
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
                 ..showSnackBar(

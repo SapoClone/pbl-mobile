@@ -19,7 +19,7 @@ class HomeCubit extends Cubit<HomeState> {
     emit(
       state.copyWith(
         status: HomeStatus.success,
-        branchName: 'Hai Chau',
+        branchName: _authenticationRepository.activeBranch,
         todayRevenue: 18500000,
         revenueGrowth: 12.5,
         orderCount: 42,

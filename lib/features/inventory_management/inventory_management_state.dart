@@ -87,16 +87,25 @@ class InventoryManagementState extends Equatable {
   final String? errorMessage;
 
   int get totalUnits => items.fold(0, (sum, item) => sum + item.quantity);
+  List<InventoryItem> get warehouseItems =>
+      selectedWarehouse == 'All warehouses'
+      ? items
+      : items.where((item) => item.warehouse == selectedWarehouse).toList();
+
   int get totalValue => reportedTotalValue > 0
       ? reportedTotalValue
-      : items.fold(0, (sum, item) => sum + item.quantity * item.costPrice);
-  int get skuCount => reportedSkuCount > 0 ? reportedSkuCount : items.length;
+      : warehouseItems.fold(
+          0,
+          (sum, item) => sum + item.quantity * item.costPrice,
+        );
+  int get skuCount =>
+      reportedSkuCount > 0 ? reportedSkuCount : warehouseItems.length;
   int get lowStockCount => reportedLowStockCount > 0
       ? reportedLowStockCount
-      : items.where((item) => item.isLowStock).length;
+      : warehouseItems.where((item) => item.isLowStock).length;
   int get outOfStockCount => reportedOutOfStockCount > 0
       ? reportedOutOfStockCount
-      : items.where((item) => item.quantity == 0).length;
+      : warehouseItems.where((item) => item.quantity == 0).length;
 
   List<InventoryItem> get visibleItems {
     final query = searchQuery.trim().toLowerCase();

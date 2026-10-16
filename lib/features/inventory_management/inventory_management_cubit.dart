@@ -3,7 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'inventory_management_state.dart';
 
 class InventoryManagementCubit extends Cubit<InventoryManagementState> {
-  InventoryManagementCubit() : super(const InventoryManagementState());
+  InventoryManagementCubit({String initialWarehouse = 'All warehouses'})
+    : super(InventoryManagementState(selectedWarehouse: initialWarehouse));
 
   Future<void> loadInventory() async {
     emit(
@@ -18,16 +19,22 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
     emit(
       state.copyWith(
         status: InventoryManagementStatus.success,
-        reportedSkuCount: 256,
-        reportedLowStockCount: 12,
-        reportedOutOfStockCount: 3,
-        reportedTotalValue: 125000000,
+        reportedSkuCount: state.selectedWarehouse == 'All warehouses' ? 256 : 0,
+        reportedLowStockCount: state.selectedWarehouse == 'All warehouses'
+            ? 12
+            : 0,
+        reportedOutOfStockCount: state.selectedWarehouse == 'All warehouses'
+            ? 3
+            : 0,
+        reportedTotalValue: state.selectedWarehouse == 'All warehouses'
+            ? 125000000
+            : 0,
         items: const [
           InventoryItem(
             productId: 'P001-HC',
             name: 'Basic cotton T-shirt',
             sku: 'TS-BASIC-WH-M',
-            warehouse: 'Hai Chau',
+            warehouse: 'Hải Châu',
             quantity: 42,
             minimumStock: 10,
             costPrice: 95000,
@@ -36,7 +43,7 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
             productId: 'P002-HC',
             name: 'Straight fit jeans',
             sku: 'JN-ST-BL-30',
-            warehouse: 'Hai Chau',
+            warehouse: 'Hải Châu',
             quantity: 7,
             minimumStock: 10,
             costPrice: 265000,
@@ -45,7 +52,7 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
             productId: 'P003-HC',
             name: 'Floral midi dress',
             sku: 'DR-MIDI-FL-S',
-            warehouse: 'Hai Chau',
+            warehouse: 'Hải Châu',
             quantity: 0,
             minimumStock: 5,
             costPrice: 310000,
@@ -54,7 +61,7 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
             productId: 'P004-TK',
             name: 'Oxford long-sleeve shirt',
             sku: 'SH-OXF-NV-L',
-            warehouse: 'Thanh Khe',
+            warehouse: 'Thanh Khê',
             quantity: 18,
             minimumStock: 8,
             costPrice: 220000,
@@ -63,7 +70,7 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
             productId: 'P005-ST',
             name: 'Canvas tote bag',
             sku: 'BG-TOTE-BG',
-            warehouse: 'Son Tra',
+            warehouse: 'Sơn Trà',
             quantity: 5,
             minimumStock: 8,
             costPrice: 72000,

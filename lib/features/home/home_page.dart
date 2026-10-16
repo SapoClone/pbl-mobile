@@ -86,6 +86,10 @@ class _HomeView extends StatelessWidget {
                 context.goNamed(AppRouteName.more);
                 return;
               }
+              if (index == 3) {
+                context.goNamed(AppRouteName.reports);
+                return;
+              }
               context.read<HomeCubit>().navigationChanged(index);
               if (index != 0) {
                 ScaffoldMessenger.of(context)
@@ -124,7 +128,13 @@ class _DashboardHeader extends StatelessWidget {
         children: [
           PopupMenuButton<String>(
             tooltip: 'Account',
-            onSelected: (value) {
+            onSelected: (value) async {
+              if (value == 'profile') {
+                await context.pushNamed(AppRouteName.profile);
+                if (context.mounted) {
+                  await context.read<HomeCubit>().loadDashboard();
+                }
+              }
               if (value == 'logout') onLogout();
             },
             itemBuilder: (context) => [
@@ -139,6 +149,19 @@ class _DashboardHeader extends StatelessWidget {
                 ),
               ),
               const PopupMenuDivider(),
+              const PopupMenuItem<String>(
+                value: 'profile',
+                child: Row(
+                  children: [
+                    Icon(Icons.person_outline_rounded, color: _blue, size: 20),
+                    SizedBox(width: 10),
+                    Text(
+                      'Tài khoản',
+                      style: TextStyle(fontFamily: _fontFamily),
+                    ),
+                  ],
+                ),
+              ),
               const PopupMenuItem<String>(
                 value: 'logout',
                 child: Row(
@@ -198,7 +221,7 @@ class _DashboardHeader extends StatelessWidget {
             children: [
               IconButton(
                 tooltip: 'Notifications',
-                onPressed: () {},
+                onPressed: () => context.pushNamed(AppRouteName.notifications),
                 icon: const Icon(
                   Icons.notifications_none_rounded,
                   color: _textPrimary,

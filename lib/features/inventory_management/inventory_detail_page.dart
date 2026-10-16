@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../core/di/di.dart';
+import '../authentication/data/repository/authentication_repository.dart';
 import 'inventory_management_state.dart';
 
 const _blue = Color(0xFF0B6EF3);
@@ -19,16 +21,19 @@ class InventoryDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
     final reserved = item.quantity > 4 ? 4 : 0;
     final available = item.quantity - reserved;
-    final branchStocks = <String, int>{
-      'Hải Châu': (item.quantity * 0.32).round(),
-      'Thanh Khê': (item.quantity * 0.56).round(),
-      'Sơn Trà':
-          item.quantity -
-          (item.quantity * 0.32).round() -
-          (item.quantity * 0.56).round(),
-    };
+    final branchStocks = auth.canManageMultipleBranches
+        ? <String, int>{
+            'Hải Châu': (item.quantity * 0.32).round(),
+            'Thanh Khê': (item.quantity * 0.56).round(),
+            'Sơn Trà':
+                item.quantity -
+                (item.quantity * 0.32).round() -
+                (item.quantity * 0.56).round(),
+          }
+        : <String, int>{auth.activeBranch: item.quantity};
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
@@ -88,7 +93,12 @@ class InventoryDetailPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Tồn kho theo chi nhánh', style: _titleStyle),
+                Text(
+                  auth.canManageMultipleBranches
+                      ? 'Tồn kho theo chi nhánh'
+                      : 'Tồn kho tại chi nhánh',
+                  style: _titleStyle,
+                ),
                 const SizedBox(height: 12),
                 ...branchStocks.entries.map(
                   (entry) => Padding(

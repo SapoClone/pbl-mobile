@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common/resources/app_theme.dart';
+import '../../../core/di/di.dart';
 import '../../../navigation/route_const.dart';
+import '../../authentication/data/repository/authentication_repository.dart';
 import '../order_management_state.dart';
 import 'order_filter_cubit.dart';
 import 'order_filter_state.dart';
@@ -21,8 +23,11 @@ class OrderFilterPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
-      create: (_) => OrderFilterCubit(),
+      create: (_) => OrderFilterCubit(
+        fixedBranch: auth.canManageMultipleBranches ? null : auth.activeBranch,
+      ),
       child: const _OrderFilterView(),
     );
   }
@@ -59,20 +64,22 @@ class _OrderFilterView extends StatelessWidget {
                         selectedChannels: state.channels,
                         onChanged: cubit.channelChanged,
                       ),
-                      const SizedBox(height: 22),
-                      const _SectionTitle('Branch'),
-                      const SizedBox(height: 10),
-                      _SelectionDropdown<String>(
-                        value: state.branch,
-                        items: const [
-                          'All branches',
-                          'Hai Chau',
-                          'Thanh Khe',
-                          'Son Tra',
-                        ],
-                        labelBuilder: (value) => value,
-                        onChanged: cubit.branchChanged,
-                      ),
+                      if (cubit.fixedBranch == null) ...[
+                        const SizedBox(height: 22),
+                        const _SectionTitle('Branch'),
+                        const SizedBox(height: 10),
+                        _SelectionDropdown<String>(
+                          value: state.branch,
+                          items: const [
+                            'All branches',
+                            'Hải Châu',
+                            'Thanh Khê',
+                            'Sơn Trà',
+                          ],
+                          labelBuilder: (value) => value,
+                          onChanged: cubit.branchChanged,
+                        ),
+                      ],
                       const SizedBox(height: 22),
                       const _SectionTitle('Date range'),
                       const SizedBox(height: 10),

@@ -1,0 +1,431 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../common/resources/app_theme.dart';
+import '../../core/di/di.dart';
+import '../../navigation/route_const.dart';
+import '../authentication/data/repository/authentication_repository.dart';
+import 'profile_cubit.dart';
+import 'profile_state.dart';
+
+const _blue = Color(0xFF0B6EF3);
+const _blueLight = Color(0xFFEAF3FF);
+const _background = Color(0xFFF6F8FC);
+const _textPrimary = Color(0xFF13213A);
+const _textSecondary = Color(0xFF7E8AA0);
+const _border = Color(0xFFE2E8F0);
+const _red = Color(0xFFFF5A5F);
+const _fontFamily = AppTheme.fontFamily;
+
+ProfileCubit _createCubit() =>
+    ProfileCubit(authenticationRepository: getIt<AuthenticationRepository>());
+
+class ProfilePage extends StatelessWidget {
+  const ProfilePage({super.key});
+  @override
+  Widget build(BuildContext context) =>
+      BlocProvider(create: (_) => _createCubit(), child: const _ProfileView());
+}
+
+class _ProfileView extends StatelessWidget {
+  const _ProfileView();
+  @override
+  Widget build(BuildContext context) => BlocBuilder<ProfileCubit, ProfileState>(
+    builder: (context, state) => Scaffold(
+      backgroundColor: _background,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        leading: IconButton(
+          onPressed: () => context.pop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: const Text(
+          'Tài khoản',
+          style: TextStyle(
+            fontFamily: _fontFamily,
+            color: _textPrimary,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: _decoration,
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  radius: 28,
+                  backgroundColor: _blueLight,
+                  child: Icon(Icons.person_rounded, color: _blue, size: 32),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(state.name, style: _titleStyle),
+                      const SizedBox(height: 4),
+                      Text(
+                        state.role,
+                        style: const TextStyle(
+                          fontFamily: _fontFamily,
+                          color: _textSecondary,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          _InfoRow(label: 'Doanh nghiệp', value: state.storeName),
+          _InfoRow(label: 'Chi nhánh hiện tại', value: state.branch),
+          const SizedBox(height: 14),
+          if (context.read<ProfileCubit>().canManageMultipleBranches)
+            _ActionTile(
+              icon: Icons.swap_horiz_rounded,
+              title: 'Đổi chi nhánh',
+              onTap: () async {
+                final branch = await context.pushNamed<String>(
+                  AppRouteName.changeBranch,
+                );
+                if (branch != null && context.mounted) {
+                  context.read<ProfileCubit>()
+                    ..branchChanged(branch)
+                    ..confirmBranch();
+                }
+              },
+            ),
+          _ActionTile(
+            icon: Icons.notifications_none_rounded,
+            title: 'Thông báo',
+            trailing: Switch(
+              value: state.notificationsEnabled,
+              activeThumbColor: _blue,
+              onChanged: context.read<ProfileCubit>().notificationsChanged,
+            ),
+            onTap: () => context.pushNamed(AppRouteName.notifications),
+          ),
+          _ActionTile(
+            icon: Icons.lock_outline_rounded,
+            title: 'Đổi mật khẩu',
+            onTap: () => context.pushNamed(AppRouteName.changePassword),
+          ),
+          const SizedBox(height: 10),
+          _ActionTile(
+            icon: Icons.logout_rounded,
+            title: 'Đăng xuất',
+            color: _red,
+            onTap: () async {
+              final shouldLogout = await showDialog<bool>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Đăng xuất?'),
+                  content: const Text(
+                    'Bạn có chắc muốn đăng xuất khỏi tài khoản?',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                      child: const Text('Hủy'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                      child: const Text('Đăng xuất'),
+                    ),
+                  ],
+                ),
+              );
+              if (shouldLogout == true && context.mounted) {
+                await context.read<ProfileCubit>().logout();
+                if (context.mounted) context.goNamed(AppRouteName.signIn);
+              }
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class ChangeBranchPage extends StatelessWidget {
+  const ChangeBranchPage({super.key});
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => _createCubit(),
+    child: BlocBuilder<ProfileCubit, ProfileState>(
+      builder: (context, state) => Scaffold(
+        backgroundColor: _background,
+        appBar: _subAppBar(context, 'Chuyển chi nhánh'),
+        body: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            children: [
+              Container(
+                decoration: _decoration,
+                child: RadioGroup<String>(
+                  groupValue: state.branch,
+                  onChanged: (value) {
+                    if (value != null) {
+                      context.read<ProfileCubit>().branchChanged(value);
+                    }
+                  },
+                  child: Column(
+                    children: ['Hải Châu', 'Thanh Khê', 'Sơn Trà']
+                        .map(
+                          (branch) => RadioListTile<String>(
+                            value: branch,
+                            activeColor: _blue,
+                            title: Text(branch, style: _titleStyle),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  onPressed: () {
+                    context.read<ProfileCubit>().confirmBranch();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Đã chuyển sang chi nhánh ${state.branch}.',
+                        ),
+                      ),
+                    );
+                    context.pop(state.branch);
+                  },
+                  style: FilledButton.styleFrom(backgroundColor: _blue),
+                  child: const Text('Xác nhận'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class ChangePasswordPage extends StatelessWidget {
+  const ChangePasswordPage({super.key});
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => _createCubit(),
+    child: BlocBuilder<ProfileCubit, ProfileState>(
+      builder: (context, state) {
+        final cubit = context.read<ProfileCubit>();
+        return Scaffold(
+          backgroundColor: _background,
+          appBar: _subAppBar(context, 'Đổi mật khẩu'),
+          body: ListView(
+            padding: const EdgeInsets.all(14),
+            children: [
+              _PasswordField(
+                label: 'Mật khẩu hiện tại',
+                onChanged: cubit.currentPasswordChanged,
+              ),
+              const SizedBox(height: 12),
+              _PasswordField(
+                label: 'Mật khẩu mới',
+                onChanged: cubit.newPasswordChanged,
+              ),
+              const SizedBox(height: 12),
+              _PasswordField(
+                label: 'Xác nhận mật khẩu',
+                onChanged: cubit.confirmPasswordChanged,
+              ),
+              if (state.passwordError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    state.passwordError!,
+                    style: const TextStyle(
+                      fontFamily: _fontFamily,
+                      color: _red,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 22),
+              SizedBox(
+                height: 48,
+                child: FilledButton(
+                  onPressed: () {
+                    if (cubit.changePassword()) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Đổi mật khẩu thành công.'),
+                        ),
+                      );
+                      context.pop();
+                    }
+                  },
+                  style: FilledButton.styleFrom(backgroundColor: _blue),
+                  child: const Text('Đổi mật khẩu'),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}
+
+class _PasswordField extends StatefulWidget {
+  const _PasswordField({required this.label, required this.onChanged});
+  final String label;
+  final ValueChanged<String> onChanged;
+  @override
+  State<_PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<_PasswordField> {
+  bool obscure = true;
+  @override
+  Widget build(BuildContext context) => TextField(
+    obscureText: obscure,
+    onChanged: widget.onChanged,
+    decoration: InputDecoration(
+      labelText: widget.label,
+      filled: true,
+      fillColor: Colors.white,
+      suffixIcon: IconButton(
+        onPressed: () => setState(() => obscure = !obscure),
+        icon: Icon(
+          obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+        ),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(9),
+        borderSide: const BorderSide(color: _border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(9),
+        borderSide: const BorderSide(color: _blue),
+      ),
+    ),
+  );
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      border: Border(bottom: BorderSide(color: _border)),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontFamily: _fontFamily,
+              color: _textPrimary,
+              fontSize: 12,
+            ),
+          ),
+        ),
+        Text(
+          value,
+          style: const TextStyle(
+            fontFamily: _fontFamily,
+            color: _textSecondary,
+            fontSize: 11,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.trailing,
+    this.color = _textPrimary,
+  });
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final Widget? trailing;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 21),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontFamily: _fontFamily,
+                  color: color,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            trailing ??
+                const Icon(Icons.chevron_right_rounded, color: _textSecondary),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+AppBar _subAppBar(BuildContext context, String title) => AppBar(
+  backgroundColor: Colors.white,
+  surfaceTintColor: Colors.white,
+  leading: IconButton(
+    onPressed: () => context.pop(),
+    icon: const Icon(Icons.arrow_back_rounded),
+  ),
+  title: Text(
+    title,
+    style: const TextStyle(
+      fontFamily: _fontFamily,
+      color: _textPrimary,
+      fontSize: 18,
+      fontWeight: FontWeight.w700,
+    ),
+  ),
+);
+const _titleStyle = TextStyle(
+  fontFamily: _fontFamily,
+  color: _textPrimary,
+  fontSize: 14,
+  fontWeight: FontWeight.w700,
+);
+final _decoration = BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.circular(10),
+  border: Border.all(color: _border),
+);
