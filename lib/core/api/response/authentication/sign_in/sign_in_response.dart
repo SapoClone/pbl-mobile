@@ -9,6 +9,8 @@ class SignInResponse {
     required this.accessToken,
     required this.refreshToken,
     required this.tokenExpires,
+    required this.tenants,
+    this.tenantId,
   });
 
   factory SignInResponse.fromJson(Map<String, dynamic> json) =>
@@ -18,6 +20,8 @@ class SignInResponse {
   final String accessToken;
   final String refreshToken;
   final int tokenExpires;
+  final String? tenantId;
+  final List<Map<String, dynamic>> tenants;
 
   Map<String, dynamic> toJson() => _$SignInResponseToJson(this);
 }

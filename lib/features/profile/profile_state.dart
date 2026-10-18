@@ -12,6 +12,9 @@ class ProfileState extends Equatable {
     this.confirmPassword = '',
     this.passwordError,
     this.passwordChanged = false,
+    this.branches = const [],
+    this.isLoading = false,
+    this.errorMessage,
   });
 
   final String name;
@@ -24,6 +27,9 @@ class ProfileState extends Equatable {
   final String confirmPassword;
   final String? passwordError;
   final bool passwordChanged;
+  final List<String> branches;
+  final bool isLoading;
+  final String? errorMessage;
 
   ProfileState copyWith({
     String? name,
@@ -37,6 +43,10 @@ class ProfileState extends Equatable {
     String? passwordError,
     bool clearPasswordError = false,
     bool? passwordChanged,
+    List<String>? branches,
+    bool? isLoading,
+    String? errorMessage,
+    bool clearError = false,
   }) => ProfileState(
     name: name ?? this.name,
     role: role ?? this.role,
@@ -50,6 +60,9 @@ class ProfileState extends Equatable {
         ? null
         : passwordError ?? this.passwordError,
     passwordChanged: passwordChanged ?? this.passwordChanged,
+    branches: branches ?? this.branches,
+    isLoading: isLoading ?? this.isLoading,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
   );
 
   @override
@@ -64,5 +77,8 @@ class ProfileState extends Equatable {
     confirmPassword,
     passwordError,
     passwordChanged,
+    branches,
+    isLoading,
+    errorMessage,
   ];
 }

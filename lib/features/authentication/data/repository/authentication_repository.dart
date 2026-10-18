@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/api/api_service.dart';
@@ -6,10 +7,6 @@ import '../../../../core/api/body/authentication/sign_in/sign_in_body.dart';
 import '../../../../core/api/response/authentication/sign_in/sign_in_response.dart';
 import '../../../../core/data/base/result.dart';
 import '../../../../core/storage/storage_repository.dart';
-
-// Temporary fallback while the authentication API is unavailable.
-// Set this to false when the backend is ready again.
-const _useLocalAuthentication = true;
 
 enum LocalUserRole { storeOwner, branchManager }
 
@@ -26,7 +23,6 @@ class LocalAccount {
   final LocalUserRole role;
   final String branch;
 
-  bool get canManageMultipleBranches => role == LocalUserRole.storeOwner;
   String get roleLabel => switch (role) {
     LocalUserRole.storeOwner => 'Chủ cửa hàng',
     LocalUserRole.branchManager => 'Quản lý chi nhánh',
@@ -40,21 +36,24 @@ class LocalAccount {
   );
 }
 
-/// TODO: This repository is for template purpose
-///
+class BranchInfo {
+  const BranchInfo({required this.id, required this.name});
+
+  final String id;
+  final String name;
+}
+
 abstract class AuthenticationRepository {
   LocalAccount? get currentAccount;
-
   bool get canManageMultipleBranches;
-
   String get activeBranch;
+  String get storeName;
+  List<BranchInfo> get branches;
 
   Future<Result<SignInResponse>> signIn({required SignInBody body});
-
   Future<Result<void>> register({required RegisterBody body});
-
+  Future<Result<void>> loadProfile();
   Future<Result<void>> logout();
-
   void changeActiveBranch(String branch);
 }
 
@@ -69,69 +68,101 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
   final ApiService _apiService;
   final StorageRepository _storageRepository;
   LocalAccount? _currentAccount;
+  String _storeName = '';
+  List<BranchInfo> _branches = const [];
 
   @override
   LocalAccount? get currentAccount => _currentAccount;
 
   @override
-  bool get canManageMultipleBranches =>
-      _currentAccount?.canManageMultipleBranches ?? false;
+  bool get canManageMultipleBranches => _branches.length > 1;
 
   @override
-  String get activeBranch => _currentAccount?.branch ?? 'Hải Châu';
+  String get activeBranch =>
+      _currentAccount?.branch ??
+      (_branches.isEmpty ? '' : _branches.first.name);
+
+  @override
+  String get storeName => _storeName;
+
+  @override
+  List<BranchInfo> get branches => List.unmodifiable(_branches);
 
   @override
   Future<Result<SignInResponse>> signIn({required SignInBody body}) async {
-    if (_useLocalAuthentication) {
-      final email = body.email.trim().toLowerCase();
-      if (body.password != '123456' ||
-          (email != 'test1@gmail.com' && email != 'test2@gmail.com')) {
-        return Result.failed(
-          UseCaseException(Exception('Invalid local credentials')),
-        );
+    try {
+      var response = await _apiService.signIn(body: body);
+      await _storeTokens(response);
+
+      if (response.tenantId == null && response.tenants.isNotEmpty) {
+        response = await _apiService.switchTenant({
+          'tenantId': response.tenants.first['id'],
+        });
+        await _storeTokens(response);
       }
 
-      _currentAccount = email == 'test1@gmail.com'
-          ? const LocalAccount(
-              email: 'test1@gmail.com',
-              name: 'Nguyễn Văn A',
-              role: LocalUserRole.storeOwner,
-              branch: 'Hải Châu',
-            )
-          : const LocalAccount(
-              email: 'test2@gmail.com',
-              name: 'Trần Thị B',
-              role: LocalUserRole.branchManager,
-              branch: 'Hải Châu',
-            );
-
-      final localResponse = SignInResponse(
-        userId: email == 'test1@gmail.com' ? 'local-owner' : 'local-manager',
-        accessToken: 'local-access-token',
-        refreshToken: 'local-refresh-token',
-        tokenExpires: 0,
-      );
-      return Result.success(localResponse);
-    }
-
-    try {
-      final result = await _apiService.signIn(body: body);
-      await Future.wait([
-        _storageRepository.storeAccessToken(result.accessToken),
-        _storageRepository.storeRefreshToken(result.refreshToken),
-      ]);
-      return Result.success(result);
+      await _hydrateProfile();
+      return Result.success(response);
     } catch (e) {
+      await _storageRepository.clearAllStorage();
       return Result.failed(UseCaseException(e));
+    }
+  }
+
+  Future<void> _storeTokens(SignInResponse response) => Future.wait([
+    _storageRepository.storeAccessToken(response.accessToken),
+    _storageRepository.storeRefreshToken(response.refreshToken),
+  ]);
+
+  Future<void> _hydrateProfile() async {
+    final account = await _apiService.getAccount();
+    var tenant = <String, dynamic>{};
+    var branchResponse = <String, dynamic>{};
+    try {
+      tenant = await _apiService.getCurrentTenant();
+      branchResponse = await _apiService.getBranches();
+    } on DioException catch (error) {
+      // A newly registered account can log in before it belongs to a store.
+      // Account data is still valid; store-scoped endpoints correctly return
+      // 403 until a store is selected or created.
+      if (error.response?.statusCode != 403) {
+        rethrow;
+      }
+    }
+    final rawBranches = branchResponse['data'];
+    _branches = rawBranches is List
+        ? rawBranches
+              .whereType<Map<String, dynamic>>()
+              .map(
+                (item) => BranchInfo(
+                  id: item['id']?.toString() ?? '',
+                  name: item['name']?.toString() ?? '',
+                ),
+              )
+              .where((item) => item.id.isNotEmpty && item.name.isNotEmpty)
+              .toList(growable: false)
+        : const [];
+    _storeName = tenant['name']?.toString() ?? '';
+    _currentAccount = LocalAccount(
+      email: account['email']?.toString() ?? '',
+      name: account['name']?.toString() ?? '',
+      role: LocalUserRole.storeOwner,
+      branch: _branches.isEmpty ? '' : _branches.first.name,
+    );
+  }
+
+  @override
+  Future<Result<void>> loadProfile() async {
+    try {
+      await _hydrateProfile();
+      return Result<void>.success(null);
+    } catch (e) {
+      return Result<void>.failed(UseCaseException(e));
     }
   }
 
   @override
   Future<Result<void>> register({required RegisterBody body}) async {
-    if (_useLocalAuthentication) {
-      return Result<void>.success(null);
-    }
-
     try {
       await _apiService.register(body: body);
       return Result<void>.success(null);
@@ -142,11 +173,6 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
 
   @override
   Future<Result<void>> logout() async {
-    if (_useLocalAuthentication) {
-      _currentAccount = null;
-      await _storageRepository.clearAllStorage();
-      return Result<void>.success(null);
-    }
     try {
       await _apiService.logout();
       return Result<void>.success(null);
@@ -154,6 +180,8 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
       return Result<void>.failed(UseCaseException(e));
     } finally {
       _currentAccount = null;
+      _storeName = '';
+      _branches = const [];
       await _storageRepository.clearAllStorage();
     }
   }
@@ -161,7 +189,9 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
   @override
   void changeActiveBranch(String branch) {
     final account = _currentAccount;
-    if (account == null || !account.canManageMultipleBranches) return;
+    if (account == null || !_branches.any((item) => item.name == branch)) {
+      return;
+    }
     _currentAccount = account.copyWith(branch: branch);
   }
 }

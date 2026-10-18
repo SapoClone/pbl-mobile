@@ -25,4 +25,20 @@ abstract class ApiService {
 
   @POST(ApiEndpoints.logout)
   Future<void> logout();
+
+  @POST(ApiEndpoints.switchTenant)
+  Future<SignInResponse> switchTenant(@Body() Map<String, dynamic> body);
+
+  @GET(ApiEndpoints.account)
+  Future<Map<String, dynamic>> getAccount();
+
+  @GET(ApiEndpoints.currentTenant)
+  Future<Map<String, dynamic>> getCurrentTenant();
+
+  @GET(ApiEndpoints.branches)
+  Future<Map<String, dynamic>> getBranches({
+    @Query('limit') int limit = 100,
+    @Query('page') int page = 1,
+    @Query('status') String status = 'active',
+  });
 }

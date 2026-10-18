@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/data/base/result.dart';
 import '../authentication/data/repository/authentication_repository.dart';
 import 'profile_state.dart';
 
@@ -8,15 +9,48 @@ class ProfileCubit extends Cubit<ProfileState> {
     : _authenticationRepository = authenticationRepository,
       super(
         ProfileState(
-          name: authenticationRepository.currentAccount?.name ?? 'Nguyễn Văn A',
+          name: authenticationRepository.currentAccount?.name ?? '',
           role:
               authenticationRepository.currentAccount?.roleLabel ??
               'Chủ cửa hàng',
           branch: authenticationRepository.activeBranch,
+          storeName: authenticationRepository.storeName,
+          branches: authenticationRepository.branches
+              .map((item) => item.name)
+              .toList(growable: false),
         ),
       );
 
   final AuthenticationRepository _authenticationRepository;
+
+  Future<void> load() async {
+    emit(state.copyWith(isLoading: true, clearError: true));
+    final result = await _authenticationRepository.loadProfile();
+    switch (result) {
+      case Success():
+        emit(
+          state.copyWith(
+            isLoading: false,
+            name: _authenticationRepository.currentAccount?.name ?? '',
+            role:
+                _authenticationRepository.currentAccount?.roleLabel ??
+                'Chủ cửa hàng',
+            storeName: _authenticationRepository.storeName,
+            branch: _authenticationRepository.activeBranch,
+            branches: _authenticationRepository.branches
+                .map((item) => item.name)
+                .toList(growable: false),
+          ),
+        );
+      case Failed(:final errorMessage):
+        emit(
+          state.copyWith(
+            isLoading: false,
+            errorMessage: errorMessage ?? 'Không thể tải thông tin tài khoản.',
+          ),
+        );
+    }
+  }
 
   void notificationsChanged(bool value) =>
       emit(state.copyWith(notificationsEnabled: value));

@@ -24,8 +24,10 @@ ProfileCubit _createCubit() =>
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
   @override
-  Widget build(BuildContext context) =>
-      BlocProvider(create: (_) => _createCubit(), child: const _ProfileView());
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => _createCubit()..load(),
+    child: const _ProfileView(),
+  );
 }
 
 class _ProfileView extends StatelessWidget {
@@ -54,6 +56,21 @@ class _ProfileView extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(14),
         children: [
+          if (state.isLoading) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 14),
+          ],
+          if (state.errorMessage != null) ...[
+            Text(
+              state.errorMessage!,
+              style: const TextStyle(
+                fontFamily: _fontFamily,
+                color: _red,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           Container(
             padding: const EdgeInsets.all(14),
             decoration: _decoration,
@@ -160,7 +177,7 @@ class ChangeBranchPage extends StatelessWidget {
   const ChangeBranchPage({super.key});
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => _createCubit(),
+    create: (_) => _createCubit()..load(),
     child: BlocBuilder<ProfileCubit, ProfileState>(
       builder: (context, state) => Scaffold(
         backgroundColor: _background,
@@ -179,7 +196,7 @@ class ChangeBranchPage extends StatelessWidget {
                     }
                   },
                   child: Column(
-                    children: ['Hải Châu', 'Thanh Khê', 'Sơn Trà']
+                    children: state.branches
                         .map(
                           (branch) => RadioListTile<String>(
                             value: branch,

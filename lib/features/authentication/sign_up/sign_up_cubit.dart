@@ -64,7 +64,11 @@ class SignUpCubit extends Cubit<SignUpState> {
     emit(state.copyWith(status: SignUpStatus.submitting, clearError: true));
 
     final result = await _authenticationRepository.register(
-      body: RegisterBody(email: state.email.trim(), password: state.password),
+      body: RegisterBody(
+        email: state.email.trim(),
+        password: state.password,
+        name: state.fullName.trim(),
+      ),
     );
 
     switch (result) {
