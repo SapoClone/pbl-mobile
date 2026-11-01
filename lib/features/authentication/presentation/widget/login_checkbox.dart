@@ -26,9 +26,7 @@ class _LoginCheckboxState extends State<LoginCheckbox> {
       },
       value: _isCheck,
       checkColor: ColorName.blueJacarta,
-      fillColor: WidgetStateProperty.all(
-        Colors.transparent,
-      ),
+      fillColor: WidgetStateProperty.all(Colors.transparent),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.r)),
       side: WidgetStateBorderSide.resolveWith(
         (states) => const BorderSide(color: ColorName.blueJacarta),

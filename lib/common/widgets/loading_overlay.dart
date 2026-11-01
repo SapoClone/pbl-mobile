@@ -8,9 +8,7 @@ class LoadingOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color: Colors.black54,
-      child: const Center(
-        child: AppCircularProgressIndicator(),
-      ),
+      child: const Center(child: AppCircularProgressIndicator()),
     );
   }
 }

@@ -5,9 +5,9 @@ class Env {
     const configured = String.fromEnvironment('REST_API_ENDPOINT');
     if (configured.isNotEmpty) return configured;
 
-    if (kIsWeb) return 'http://localhost:3000';
+    if (kIsWeb) return 'http://localhost:8080';
     return defaultTargetPlatform == TargetPlatform.android
-        ? 'http://10.0.2.2:3000'
-        : 'http://localhost:3000';
+        ? 'http://10.0.2.2:8080'
+        : 'http://localhost:8080';
   }
 }

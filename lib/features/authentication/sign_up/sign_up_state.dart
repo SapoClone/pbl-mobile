@@ -63,14 +63,14 @@ class SignUpState extends Equatable {
 
   @override
   List<Object?> get props => [
-        fullName,
-        email,
-        password,
-        confirmPassword,
-        obscurePassword,
-        obscureConfirmPassword,
-        acceptTerms,
-        status,
-        errorMessage,
-      ];
+    fullName,
+    email,
+    password,
+    confirmPassword,
+    obscurePassword,
+    obscureConfirmPassword,
+    acceptTerms,
+    status,
+    errorMessage,
+  ];
 }

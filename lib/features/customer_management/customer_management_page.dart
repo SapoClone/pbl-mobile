@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import '../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../core/api/api_service.dart';
+import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
 import 'customer_management_cubit.dart';
 import 'customer_management_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _blueLight = Color(0xFFEAF3FF);
-const _background = Color(0xFFF7F9FC);
+const _blue = AppColors.brand;
+const _blueLight = AppColors.brandLight;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF17233C);
 const _textSecondary = Color(0xFF7C899F);
 const _border = Color(0xFFE2E8F0);
@@ -23,7 +26,9 @@ class CustomerManagementPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => CustomerManagementCubit()..loadCustomers(),
+      create: (_) =>
+          CustomerManagementCubit(apiService: getIt<ApiService>())
+            ..loadCustomers(),
       child: const _CustomerManagementView(),
     );
   }
@@ -39,20 +44,36 @@ class _CustomerManagementView extends StatelessWidget {
         return Scaffold(
           backgroundColor: _background,
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
+            toolbarHeight: 76,
+            backgroundColor: _background,
+            surfaceTintColor: Colors.transparent,
             leading: IconButton(
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
-            title: const Text(
-              'Khách hàng',
-              style: TextStyle(
-                fontFamily: _fontFamily,
-                color: _textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
+            title: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Customers',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textPrimary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                Text(
+                  '12 customers today',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
             ),
           ),
           body:
@@ -79,7 +100,7 @@ class _CustomerManagementView extends StatelessWidget {
                             .read<CustomerManagementCubit>()
                             .searchChanged,
                         decoration: InputDecoration(
-                          hintText: 'Tìm tên, SĐT...',
+                          hintText: 'Search by name or phone...',
                           prefixIcon: const Icon(
                             Icons.search_rounded,
                             color: _textSecondary,
@@ -90,11 +111,11 @@ class _CustomerManagementView extends StatelessWidget {
                             vertical: 11,
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(16),
                             borderSide: const BorderSide(color: _border),
                           ),
                           focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(16),
                             borderSide: const BorderSide(color: _blue),
                           ),
                         ),
@@ -128,9 +149,9 @@ class _CustomerFilters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const filters = [
-      (CustomerFilter.all, 'Tất cả'),
-      (CustomerFilter.retail, 'Khách lẻ'),
-      (CustomerFilter.member, 'Thành viên'),
+      (CustomerFilter.all, 'All'),
+      (CustomerFilter.retail, 'Retail'),
+      (CustomerFilter.member, 'Member'),
       (CustomerFilter.vip, 'VIP'),
     ];
     return SingleChildScrollView(
@@ -175,11 +196,11 @@ class _CustomerTile extends StatelessWidget {
     return Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: _border),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(16),
         onTap: () =>
             context.pushNamed(AppRouteName.customerDetail, extra: customer),
         child: Padding(
@@ -262,7 +283,7 @@ class _EmptyCustomers extends StatelessWidget {
           Icon(Icons.people_outline_rounded, color: _textSecondary, size: 44),
           SizedBox(height: 10),
           Text(
-            'Không tìm thấy khách hàng',
+            'No customers found',
             style: TextStyle(
               fontFamily: _fontFamily,
               color: _textPrimary,
@@ -277,8 +298,8 @@ class _EmptyCustomers extends StatelessWidget {
 
 ({String label, Color color}) _tierStyle(CustomerTier tier) {
   return switch (tier) {
-    CustomerTier.retail => (label: 'Khách lẻ', color: _textSecondary),
-    CustomerTier.member => (label: 'Thành viên', color: _green),
+    CustomerTier.retail => (label: 'Retail', color: _textSecondary),
+    CustomerTier.member => (label: 'Member', color: _green),
     CustomerTier.vip => (label: 'VIP', color: _red),
   };
 }

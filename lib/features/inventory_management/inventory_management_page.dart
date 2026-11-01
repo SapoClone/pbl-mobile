@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import '../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../core/api/api_service.dart';
 import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
 import '../authentication/data/repository/authentication_repository.dart';
 import 'inventory_management_cubit.dart';
 import 'inventory_management_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _background = Color(0xFFF7F9FC);
+const _blue = AppColors.brand;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF17233C);
 const _textSecondary = Color(0xFF7C899F);
 const _border = Color(0xFFE2E8F0);
@@ -31,6 +33,7 @@ class InventoryManagementPage extends StatelessWidget {
         initialWarehouse: auth.canManageMultipleBranches
             ? 'All warehouses'
             : auth.activeBranch,
+        apiService: getIt<ApiService>(),
       )..loadInventory(),
       child: const _InventoryOverviewView(),
     );
@@ -44,25 +47,39 @@ class _InventoryOverviewView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<InventoryManagementCubit, InventoryManagementState>(
       builder: (context, state) {
-        final canManageMultipleBranches =
-            getIt<AuthenticationRepository>().canManageMultipleBranches;
         return Scaffold(
           backgroundColor: _background,
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
+            toolbarHeight: 76,
+            backgroundColor: _background,
+            surfaceTintColor: Colors.transparent,
             leading: IconButton(
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
-            title: const Text(
-              'Tồn kho',
-              style: TextStyle(
-                fontFamily: _fontFamily,
-                color: _textPrimary,
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-              ),
+            title: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Inventory',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textPrimary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                Text(
+                  'Updated just now',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
             ),
             actions: [
               IconButton(
@@ -84,40 +101,22 @@ class _InventoryOverviewView extends StatelessWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
                     children: [
-                      const Text('Chi nhánh:', style: _labelStyle),
-                      const SizedBox(height: 7),
-                      if (canManageMultipleBranches)
-                        _BranchDropdown(value: state.selectedWarehouse)
-                      else
-                        _LockedBranch(value: state.selectedWarehouse),
-                      const SizedBox(height: 13),
+                      _InventoryTotalCard(value: state.skuCount),
+                      const SizedBox(height: 12),
                       Row(
                         children: [
                           Expanded(
                             child: _MetricCard(
-                              label: 'Tổng SKU',
-                              value: state.skuCount.toString(),
-                              color: _green,
-                              background: const Color(0xFFEEFBF5),
-                            ),
-                          ),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: _MetricCard(
-                              label: 'Sắp hết',
+                              label: 'Low stock',
                               value: state.lowStockCount.toString(),
                               color: _orange,
                               background: const Color(0xFFFFF7EC),
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 9),
-                      Row(
-                        children: [
+                          const SizedBox(width: 9),
                           Expanded(
                             child: _MetricCard(
-                              label: 'Hết hàng',
+                              label: 'Out of stock',
                               value: state.outOfStockCount.toString(),
                               color: _red,
                               background: const Color(0xFFFFF0F1),
@@ -126,27 +125,25 @@ class _InventoryOverviewView extends StatelessWidget {
                           const SizedBox(width: 9),
                           Expanded(
                             child: _MetricCard(
-                              label: 'Giá trị tồn',
+                              label: 'Inventory value',
                               value:
-                                  '${NumberFormat.compact(locale: 'vi').format(state.totalValue)}đ',
+                                  'VND ${NumberFormat.compact(locale: 'en').format(state.totalValue)}',
                               color: _blue,
-                              background: const Color(0xFFEEF5FF),
+                              background: AppColors.brandLight,
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 14),
-                      if (canManageMultipleBranches) ...[
-                        _BranchStockCard(items: state.items),
-                        const SizedBox(height: 14),
-                      ],
+                      _BranchStockCard(items: state.items),
+                      const SizedBox(height: 14),
                       SizedBox(
                         height: 48,
                         child: FilledButton.icon(
                           onPressed: () =>
                               context.pushNamed(AppRouteName.inventoryList),
                           icon: const Icon(Icons.inventory_2_outlined),
-                          label: const Text('Xem danh sách tồn kho'),
+                          label: const Text('View inventory list'),
                           style: FilledButton.styleFrom(backgroundColor: _blue),
                         ),
                       ),
@@ -159,6 +156,7 @@ class _InventoryOverviewView extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _BranchDropdown extends StatelessWidget {
   const _BranchDropdown({required this.value});
 
@@ -173,11 +171,11 @@ class _BranchDropdown extends StatelessWidget {
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
           borderSide: const BorderSide(color: _border),
         ),
       ),
-      items: const ['All warehouses', 'Hải Châu', 'Thanh Khê', 'Sơn Trà']
+      items: const ['All warehouses', 'Downtown', 'Westside', 'Riverside']
           .map((branch) => DropdownMenuItem(value: branch, child: Text(branch)))
           .toList(),
       onChanged: (value) {
@@ -189,6 +187,7 @@ class _BranchDropdown extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _LockedBranch extends StatelessWidget {
   const _LockedBranch({required this.value});
 
@@ -200,7 +199,7 @@ class _LockedBranch extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       border: Border.all(color: _border),
     ),
     child: Row(
@@ -211,6 +210,73 @@ class _LockedBranch extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _InventoryTotalCard extends StatelessWidget {
+  const _InventoryTotalCard({required this.value});
+
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF078A67), Color(0xFF14B486)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x22078A67),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Total products in stock',
+                  style: TextStyle(
+                    color: Color(0xD9FFFFFF),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$value',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: 42,
+            height: 42,
+            decoration: const BoxDecoration(
+              color: Color(0x28FFFFFF),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.inventory_2_outlined,
+              color: Colors.white,
+              size: 22,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _MetricCard extends StatelessWidget {
@@ -233,7 +299,7 @@ class _MetricCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: color.withValues(alpha: 0.18)),
       ),
       child: Column(
@@ -280,13 +346,13 @@ class _BranchStockCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: _border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Tồn kho theo chi nhánh', style: _labelStyle),
+          const Text('Inventory by branch', style: _labelStyle),
           const SizedBox(height: 15),
           ...branches.map(
             (branch) => Padding(

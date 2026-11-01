@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../gen/colors.gen.dart';
+import '../resources/app_theme.dart';
 
 class AppPlatformScaffold extends StatelessWidget {
   const AppPlatformScaffold({
@@ -50,15 +50,14 @@ class AppPlatformScaffold extends StatelessWidget {
           statusBarIconBrightness: (Platform.isIOS)
               ? null
               : (brightness == Brightness.dark)
-                  ? Brightness.light
-                  : Brightness.dark,
+              ? Brightness.light
+              : Brightness.dark,
           statusBarColor: Colors.transparent,
-          systemNavigationBarColor:
-              backgroundColor ?? ColorName.purpleCyberGrape,
+          systemNavigationBarColor: backgroundColor ?? AppTheme.background,
           systemNavigationBarDividerColor: Colors.transparent,
         ),
         child: Scaffold(
-          backgroundColor: backgroundColor ?? ColorName.purpleCyberGrape,
+          backgroundColor: backgroundColor ?? AppTheme.background,
           body: body,
           appBar: appBar,
           resizeToAvoidBottomInset: resizeToAvoidBottomInset,

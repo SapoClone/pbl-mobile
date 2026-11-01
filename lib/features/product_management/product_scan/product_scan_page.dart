@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../common/resources/app_colors.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common/resources/app_theme.dart';
 
-const _blue = Color(0xFF0B6EF3);
+const _blue = AppColors.brand;
 const _fontFamily = AppTheme.fontFamily;
 
 class ProductScanPage extends StatelessWidget {
@@ -21,7 +22,7 @@ class ProductScanPage extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: const Text(
-          'Quét mã sản phẩm',
+          'Scan product code',
           style: TextStyle(
             fontFamily: _fontFamily,
             fontSize: 17,
@@ -62,7 +63,7 @@ class ProductScanPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 28),
                 const Text(
-                  'Đưa mã vạch vào khung hình',
+                  'Position the barcode inside the frame',
                   style: TextStyle(
                     fontFamily: _fontFamily,
                     color: Colors.white,

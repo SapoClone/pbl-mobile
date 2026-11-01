@@ -58,8 +58,13 @@ class SignInCubit extends Cubit<SignInState> {
     );
 
     switch (result) {
-      case Success():
-        emit(state.copyWith(status: SignInStatus.success));
+      case Success(:final value):
+        emit(
+          state.copyWith(
+            status: SignInStatus.success,
+            needsTenantSetup: value.tenantId == null && value.tenants.isEmpty,
+          ),
+        );
       case Failed():
         emit(
           state.copyWith(

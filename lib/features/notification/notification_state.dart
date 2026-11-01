@@ -33,18 +33,28 @@ class AppNotification extends Equatable {
 }
 
 class NotificationState extends Equatable {
-  const NotificationState({this.isLoading = false, this.items = const []});
+  const NotificationState({
+    this.isLoading = false,
+    this.items = const [],
+    this.errorMessage,
+  });
 
   final bool isLoading;
   final List<AppNotification> items;
+  final String? errorMessage;
   int get unreadCount => items.where((item) => !item.isRead).length;
 
-  NotificationState copyWith({bool? isLoading, List<AppNotification>? items}) =>
-      NotificationState(
-        isLoading: isLoading ?? this.isLoading,
-        items: items ?? this.items,
-      );
+  NotificationState copyWith({
+    bool? isLoading,
+    List<AppNotification>? items,
+    String? errorMessage,
+    bool clearError = false,
+  }) => NotificationState(
+    isLoading: isLoading ?? this.isLoading,
+    items: items ?? this.items,
+    errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+  );
 
   @override
-  List<Object> get props => [isLoading, items];
+  List<Object?> get props => [isLoading, items, errorMessage];
 }

@@ -1,18 +1,13 @@
 enum Flavor { development, staging, production }
 
 class FlavorValues {
-  FlavorValues({
-    this.baseUrl,
-  });
+  FlavorValues({this.baseUrl});
 
   final String? baseUrl;
 }
 
 class FlavorConfig {
-  factory FlavorConfig({
-    required appFlavor,
-    flavorValues,
-  }) {
+  factory FlavorConfig({required appFlavor, flavorValues}) {
     _instance = FlavorConfig._internal(appFlavor, flavorValues);
     return _instance!;
   }

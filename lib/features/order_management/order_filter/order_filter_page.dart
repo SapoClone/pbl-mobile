@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,9 +11,9 @@ import '../order_management_state.dart';
 import 'order_filter_cubit.dart';
 import 'order_filter_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _blueLight = Color(0xFFEAF3FF);
-const _background = Color(0xFFF6F8FC);
+const _blue = AppColors.brand;
+const _blueLight = AppColors.brandLight;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF13213A);
 const _textSecondary = Color(0xFF7E8AA0);
 const _border = Color(0xFFE2E8F0);
@@ -72,9 +73,9 @@ class _OrderFilterView extends StatelessWidget {
                           value: state.branch,
                           items: const [
                             'All branches',
-                            'Hải Châu',
-                            'Thanh Khê',
-                            'Sơn Trà',
+                            'Downtown',
+                            'Westside',
+                            'Riverside',
                           ],
                           labelBuilder: (value) => value,
                           onChanged: cubit.branchChanged,
@@ -372,7 +373,7 @@ class _WhiteCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: _border),
       ),
       child: child,
@@ -401,7 +402,7 @@ class _ApplyButton extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: _blue,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
             ),
           ),
           child: const Text(

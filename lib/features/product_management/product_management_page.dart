@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import '../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../core/api/api_service.dart';
 import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
 import '../authentication/data/repository/authentication_repository.dart';
 import 'product_management_cubit.dart';
 import 'product_management_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _background = Color(0xFFF7F9FC);
+const _blue = AppColors.brand;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF17233C);
 const _textSecondary = Color(0xFF7C899F);
 const _border = Color(0xFFE2E8F0);
@@ -26,7 +28,9 @@ class ProductManagementPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ProductManagementCubit()..loadProducts(),
+      create: (_) =>
+          ProductManagementCubit(apiService: getIt<ApiService>())
+            ..loadProducts(),
       child: const _ProductManagementView(),
     );
   }
@@ -42,33 +46,45 @@ class _ProductManagementView extends StatelessWidget {
         return Scaffold(
           backgroundColor: _background,
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
+            toolbarHeight: 76,
+            backgroundColor: _background,
+            surfaceTintColor: Colors.transparent,
             leading: IconButton(
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
-            title: const Text(
-              'Sản phẩm',
-              style: TextStyle(
-                fontFamily: _fontFamily,
-                color: _textPrimary,
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-              ),
+            title: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Products',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textPrimary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                Text(
+                  '256 products',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
             ),
             actions: [
               IconButton(
-                tooltip: 'Quét mã sản phẩm',
+                tooltip: 'Scan product code',
                 onPressed: () => context.pushNamed(AppRouteName.productScan),
                 icon: const Icon(Icons.qr_code_scanner_rounded, color: _blue),
               ),
               const SizedBox(width: 4),
             ],
-            bottom: const PreferredSize(
-              preferredSize: Size.fromHeight(1),
-              child: Divider(height: 1, color: _border),
-            ),
           ),
           body:
               state.status == ProductManagementStatus.loading &&
@@ -94,7 +110,7 @@ class _ProductManagementView extends StatelessWidget {
                             .read<ProductManagementCubit>()
                             .searchChanged,
                         decoration: InputDecoration(
-                          hintText: 'Tìm kiếm tên, SKU, Barcode...',
+                          hintText: 'Search by name, SKU, or barcode...',
                           hintStyle: const TextStyle(fontSize: 12),
                           prefixIcon: const Icon(
                             Icons.search_rounded,
@@ -106,11 +122,11 @@ class _ProductManagementView extends StatelessWidget {
                             vertical: 11,
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(16),
                             borderSide: const BorderSide(color: _border),
                           ),
                           focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(16),
                             borderSide: const BorderSide(color: _blue),
                           ),
                         ),
@@ -160,11 +176,11 @@ class _ProductTile extends StatelessWidget {
     return Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: _border),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(16),
         onTap: () =>
             context.pushNamed(AppRouteName.productDetail, extra: product),
         child: Padding(
@@ -213,7 +229,7 @@ class _ProductTile extends StatelessWidget {
                     Row(
                       children: [
                         Text(
-                          'Tồn: $stock',
+                          'Stock: $stock',
                           style: TextStyle(
                             fontFamily: _fontFamily,
                             color: stockColor,
@@ -223,7 +239,7 @@ class _ProductTile extends StatelessWidget {
                         ),
                         const Spacer(),
                         Text(
-                          '${NumberFormat.decimalPattern('vi').format(product.price)}đ',
+                          'VND ${NumberFormat.decimalPattern('en').format(product.price)}',
                           style: const TextStyle(
                             fontFamily: _fontFamily,
                             color: _textPrimary,
@@ -285,7 +301,7 @@ class _ChannelFilterBar extends StatelessWidget {
             backgroundColor: Colors.white,
             side: BorderSide(color: selected ? _blue : _border),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(20),
             ),
             onSelected: (_) => onChanged(channel),
           );
@@ -335,12 +351,21 @@ class _ProductThumbnail extends StatelessWidget {
       width: 58,
       height: 66,
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F3F7),
-        borderRadius: BorderRadius.circular(8),
+        color: _productColor(category),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Icon(icon, color: const Color(0xFF313A49), size: 32),
     );
   }
+}
+
+Color _productColor(String category) {
+  return switch (category) {
+    'Accessories' => const Color(0xFFFFEEC1),
+    'Women' => const Color(0xFFFCE2EC),
+    'Men' => const Color(0xFFDFF3FF),
+    _ => const Color(0xFFDDF8E9),
+  };
 }
 
 class _EmptyProducts extends StatelessWidget {
@@ -355,7 +380,7 @@ class _EmptyProducts extends StatelessWidget {
           Icon(Icons.inventory_2_outlined, color: _textSecondary, size: 42),
           SizedBox(height: 10),
           Text(
-            'Không tìm thấy sản phẩm',
+            'No products found',
             style: TextStyle(
               fontFamily: _fontFamily,
               color: _textPrimary,
@@ -370,7 +395,7 @@ class _EmptyProducts extends StatelessWidget {
 
 String _channelFilterLabel(ProductChannelFilter channel) {
   return switch (channel) {
-    ProductChannelFilter.all => 'Tất cả',
+    ProductChannelFilter.all => 'All',
     ProductChannelFilter.pos => 'POS',
     ProductChannelFilter.shopee => 'Shopee',
     ProductChannelFilter.lazada => 'Lazada',

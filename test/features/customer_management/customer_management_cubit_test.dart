@@ -10,7 +10,7 @@ void main() {
     await cubit.loadCustomers();
     cubit
       ..filterChanged(CustomerFilter.vip)
-      ..searchChanged('Nguyễn');
+      ..searchChanged('Alex');
 
     expect(cubit.state.visibleCustomers, hasLength(1));
     expect(cubit.state.visibleCustomers.single.id, 'KH001');

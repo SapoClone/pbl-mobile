@@ -22,8 +22,8 @@ class StorageRepositoryImpl extends StorageRepository {
   StorageRepositoryImpl({
     required FlutterSecureStorage storage,
     required SharedPreferences pref,
-  })  : _pref = pref,
-        _storage = storage {
+  }) : _pref = pref,
+       _storage = storage {
     _validateFirstInstall();
   }
 

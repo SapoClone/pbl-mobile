@@ -13,7 +13,7 @@ class CustomerDetailCubit extends Cubit<CustomerDetailState> {
   bool saveNote() {
     final note = state.note.trim();
     if (note.isEmpty) {
-      emit(state.copyWith(noteError: 'Vui lòng nhập nội dung ghi chú.'));
+      emit(state.copyWith(noteError: 'Please enter a note.'));
       return false;
     }
     emit(state.copyWith(note: '', savedNote: note, clearNoteError: true));

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,8 +7,8 @@ import '../../../common/resources/app_theme.dart';
 import 'stocktake_cubit.dart';
 import 'stocktake_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _background = Color(0xFFF7F9FC);
+const _blue = AppColors.brand;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF17233C);
 const _textSecondary = Color(0xFF7C899F);
 const _border = Color(0xFFE2E8F0);
@@ -38,7 +39,7 @@ class _StocktakeConfirmationView extends StatelessWidget {
           previous.isSubmitted != current.isSubmitted && current.isSubmitted,
       listener: (context, state) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã xác nhận kết quả kiểm kho.')),
+          const SnackBar(content: Text('Stocktake results confirmed.')),
         );
         context.pop();
       },
@@ -46,14 +47,14 @@ class _StocktakeConfirmationView extends StatelessWidget {
         return Scaffold(
           backgroundColor: _background,
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
+            backgroundColor: _background,
+            surfaceTintColor: Colors.transparent,
             leading: IconButton(
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
             title: const Text(
-              'Xác nhận kiểm kho',
+              'Confirm stocktake',
               style: TextStyle(
                 fontFamily: _fontFamily,
                 color: _textPrimary,
@@ -80,7 +81,7 @@ class _StocktakeConfirmationView extends StatelessWidget {
                     const Icon(Icons.warning_amber_rounded, color: _orange),
                     const SizedBox(width: 8),
                     Text(
-                      '${state.discrepancyCount} SKU có chênh lệch',
+                      '${state.discrepancyCount} SKUs have discrepancies',
                       style: const TextStyle(
                         fontFamily: _fontFamily,
                         color: _textPrimary,
@@ -134,7 +135,7 @@ class _StocktakeConfirmationView extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  'Hệ thống: ${line.expected}  •  Thực tế: ${line.actual}',
+                                  'System: ${line.expected}  •  Actual: ${line.actual}',
                                   style: const TextStyle(
                                     fontFamily: _fontFamily,
                                     color: _textSecondary,
@@ -171,7 +172,7 @@ class _StocktakeConfirmationView extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const Text(
-                'Ghi chú (tùy chọn)',
+                'Notes (optional)',
                 style: TextStyle(
                   fontFamily: _fontFamily,
                   color: _textPrimary,
@@ -190,7 +191,7 @@ class _StocktakeConfirmationView extends StatelessWidget {
                 ),
                 onChanged: context.read<StocktakeCubit>().noteChanged,
                 decoration: InputDecoration(
-                  hintText: 'Nhập ghi chú...',
+                  hintText: 'Enter notes...',
                   filled: true,
                   fillColor: Colors.white,
                   enabledBorder: OutlineInputBorder(
@@ -219,7 +220,7 @@ class _StocktakeConfirmationView extends StatelessWidget {
                   onPressed: context.read<StocktakeCubit>().confirm,
                   style: FilledButton.styleFrom(backgroundColor: _blue),
                   child: const Text(
-                    'Xác nhận',
+                    'Confirm',
                     style: TextStyle(
                       fontFamily: _fontFamily,
                       fontWeight: FontWeight.w700,

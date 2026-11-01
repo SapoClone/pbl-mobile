@@ -19,10 +19,7 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
     if (state.status == ForgotPasswordStatus.submitting) return;
 
     emit(
-      state.copyWith(
-        status: ForgotPasswordStatus.success,
-        clearError: true,
-      ),
+      state.copyWith(status: ForgotPasswordStatus.success, clearError: true),
     );
   }
 }

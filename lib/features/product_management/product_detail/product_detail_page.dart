@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -11,8 +12,8 @@ import '../product_management_state.dart';
 import 'product_detail_cubit.dart';
 import 'product_detail_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _background = Color(0xFFF7F9FC);
+const _blue = AppColors.brand;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF17233C);
 const _textSecondary = Color(0xFF7C899F);
 const _border = Color(0xFFE2E8F0);
@@ -43,14 +44,14 @@ class _ProductDetailView extends StatelessWidget {
         return Scaffold(
           backgroundColor: _background,
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
+            backgroundColor: _background,
+            surfaceTintColor: Colors.transparent,
             leading: IconButton(
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
             title: const Text(
-              'Chi tiết sản phẩm',
+              'Product details',
               style: TextStyle(
                 fontFamily: _fontFamily,
                 color: _textPrimary,
@@ -73,7 +74,7 @@ class _ProductDetailView extends StatelessWidget {
               _PriceCard(product: product),
               if (product.colors.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                const Text('Màu sắc:', style: _boldLabel),
+                const Text('Colors:', style: _boldLabel),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -99,7 +100,7 @@ class _ProductDetailView extends StatelessWidget {
               ],
               if (product.sizes.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                const Text('Kích thước:', style: _boldLabel),
+                const Text('Sizes:', style: _boldLabel),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -196,7 +197,7 @@ class _PriceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final format = NumberFormat.decimalPattern('vi');
+    final format = NumberFormat.decimalPattern('en');
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: _cardDecoration,
@@ -204,7 +205,7 @@ class _PriceCard extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              '${format.format(product.price)}đ',
+              'VND ${format.format(product.price)}',
               style: const TextStyle(
                 fontFamily: _fontFamily,
                 color: _textPrimary,
@@ -214,7 +215,7 @@ class _PriceCard extends StatelessWidget {
             ),
           ),
           Text(
-            'Giá vốn: ${format.format(product.costPrice)}đ',
+            'Cost: VND ${format.format(product.costPrice)}',
             style: _infoStyle,
           ),
         ],
@@ -243,7 +244,7 @@ class _StockCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text('Tồn kho', style: _boldLabel),
+              const Text('Inventory', style: _boldLabel),
               const Spacer(),
               Text(
                 '${stocks.values.fold(0, (sum, value) => sum + value)}',
@@ -289,6 +290,6 @@ const _infoStyle = TextStyle(
 );
 final _cardDecoration = BoxDecoration(
   color: Colors.white,
-  borderRadius: BorderRadius.circular(10),
+  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
   border: Border.all(color: _border),
 );

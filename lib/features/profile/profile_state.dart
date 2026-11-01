@@ -2,10 +2,10 @@ import 'package:equatable/equatable.dart';
 
 class ProfileState extends Equatable {
   const ProfileState({
-    this.name = 'Nguyễn Văn A',
-    this.role = 'Chủ cửa hàng',
+    this.name = 'Alex Morgan',
+    this.role = 'Store owner',
     this.storeName = 'ABC Store',
-    this.branch = 'Hải Châu',
+    this.branch = 'Downtown',
     this.notificationsEnabled = true,
     this.currentPassword = '',
     this.newPassword = '',

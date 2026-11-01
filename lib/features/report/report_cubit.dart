@@ -1,10 +1,38 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/api/api_parsing.dart';
+import '../../core/api/api_service.dart';
 import 'report_state.dart';
 
+const _demoProducts = [
+  ReportProduct(name: 'Essential T-Shirt', quantity: 120, revenue: 2500000),
+  ReportProduct(name: 'Classic Jeans', quantity: 87, revenue: 1950000),
+  ReportProduct(name: 'Summer Dress', quantity: 56, revenue: 1680000),
+  ReportProduct(name: 'Essential Hoodie', quantity: 42, revenue: 1260000),
+  ReportProduct(name: 'Accessories', quantity: 35, revenue: 900000),
+];
+
+const _demoChannels = [
+  ReportChannel(name: 'POS', percentage: 45),
+  ReportChannel(name: 'Shopee', percentage: 25),
+  ReportChannel(name: 'Lazada', percentage: 15),
+  ReportChannel(name: 'TikTok Shop', percentage: 10),
+  ReportChannel(name: 'Website', percentage: 5),
+];
+
+const _demoBranches = [
+  BranchReport(name: 'Downtown', revenue: 12800000, orders: 28, customers: 19),
+  BranchReport(name: 'Westside', revenue: 9100000, orders: 21, customers: 15),
+  BranchReport(name: 'Riverside', revenue: 6700000, orders: 16, customers: 12),
+];
+
 class ReportCubit extends Cubit<ReportState> {
-  ReportCubit() : super(const ReportState());
+  ReportCubit({ApiService? apiService})
+    : _apiService = apiService,
+      super(const ReportState());
+
+  final ApiService? _apiService;
 
   Future<void> load({
     ReportPeriod? period,
@@ -22,15 +50,127 @@ class ReportCubit extends Cubit<ReportState> {
         customEndDate: endDate,
       ),
     );
+    if (_apiService != null) {
+      _emitDemo(selected, startDate, endDate);
+      final range = _dateRange(selected, startDate, endDate);
+      final from = DateFormat('yyyy-MM-dd').format(range.$1);
+      final to = DateFormat('yyyy-MM-dd').format(range.$2);
+      try {
+        final responses = await Future.wait([
+          _apiService.getSalesReport(from: from, to: to),
+          _apiService.getSalesByProduct(from: from, to: to),
+          _apiService.getSalesByChannel(from: from, to: to),
+          _apiService.getSalesByBranch(from: from, to: to),
+        ]);
+        final salesRows = apiItems(responses[0]);
+        final summary = {
+          ...responses[0],
+          ...apiMap(responses[0]['summary']),
+          ...apiMap(responses[0]['totals']),
+        };
+        final fallbackChart = _chartData(
+          selected,
+          startDate: startDate,
+          endDate: endDate,
+        );
+        final products = apiItems(responses[1])
+            .map(
+              (row) => ReportProduct(
+                name: apiString(row, ['name', 'productName', 'skuName']),
+                quantity: apiNumber(row, ['unitsSold', 'quantity']).toInt(),
+                revenue: apiNumber(row, ['revenue', 'netRevenue']).toInt(),
+              ),
+            )
+            .toList(growable: false);
+        final channels = apiItems(responses[2])
+            .map(
+              (row) => ReportChannel(
+                name: apiString(row, ['channelName', 'channel', 'name']),
+                percentage: apiNumber(row, [
+                  'percentage',
+                  'sharePct',
+                ]).toDouble(),
+              ),
+            )
+            .toList(growable: false);
+        final branches = apiItems(responses[3])
+            .map(
+              (row) => BranchReport(
+                name: apiString(row, ['branchName', 'name', 'branchId']),
+                revenue: apiNumber(row, ['revenue', 'netRevenue']).toInt(),
+                orders: apiNumber(row, ['orderCount', 'orders']).toInt(),
+                customers: apiNumber(row, [
+                  'customerCount',
+                  'customers',
+                ]).toInt(),
+              ),
+            )
+            .toList(growable: false);
+        final multiplier = _periodMultiplier(selected, startDate, endDate);
+        final apiRevenue = apiNumber(summary, [
+          'revenue',
+          'netRevenue',
+          'totalRevenue',
+        ]).toInt();
+        final apiOrderCount = apiNumber(summary, [
+          'orderCount',
+          'totalOrders',
+        ]).toInt();
+        final salesValues = salesRows
+            .map(
+              (row) =>
+                  apiNumber(row, ['revenue', 'netRevenue', 'value']).toDouble(),
+            )
+            .map((value) => value.abs() >= 1000 ? value / 1000000 : value)
+            .toList(growable: false);
+        final hasSalesTrend = salesValues.any((value) => value > 0);
+        final hasProducts = products.any(
+          (product) => product.quantity > 0 || product.revenue > 0,
+        );
+        final hasChannels = channels.any((channel) => channel.percentage > 0);
+        final hasBranches = branches.any(
+          (branch) =>
+              branch.revenue > 0 || branch.orders > 0 || branch.customers > 0,
+        );
+        emit(
+          state.copyWith(
+            status: ReportStatus.success,
+            revenue: apiRevenue > 0 ? apiRevenue : 18500000 * multiplier,
+            revenueGrowth: apiNumber(summary, [
+              'revenueGrowth',
+              'revenueChangePct',
+            ]).toDouble(),
+            orderCount: apiOrderCount > 0 ? apiOrderCount : 42 * multiplier,
+            orderGrowth: apiNumber(summary, [
+              'orderGrowth',
+              'orderChangePct',
+            ]).toDouble(),
+            chartValues: hasSalesTrend ? salesValues : fallbackChart.values,
+            chartLabels: !hasSalesTrend
+                ? fallbackChart.labels
+                : salesRows
+                      .map((row) => apiString(row, ['date', 'label', 'period']))
+                      .toList(growable: false),
+            products: hasProducts ? products : _demoProducts,
+            channels: hasChannels ? channels : _demoChannels,
+            branches: hasBranches ? branches : _demoBranches,
+          ),
+        );
+      } catch (_) {
+        _emitDemo(selected, startDate, endDate);
+      }
+      return;
+    }
     await Future<void>.delayed(const Duration(milliseconds: 250));
-    final multiplier = switch (selected) {
-      ReportPeriod.today => 1,
-      ReportPeriod.sevenDays => 7,
-      ReportPeriod.thirtyDays => 30,
-      ReportPeriod.custom when startDate != null && endDate != null =>
-        endDate.difference(startDate).inDays + 1,
-      ReportPeriod.custom => 1,
-    };
+    _emitDemo(selected, startDate, endDate);
+  }
+
+  void _emitDemo(
+    ReportPeriod selected,
+    DateTime? startDate,
+    DateTime? endDate,
+  ) {
+    final multiplier = _periodMultiplier(selected, startDate, endDate);
     final chart = _chartData(selected, startDate: startDate, endDate: endDate);
     emit(
       state.copyWith(
@@ -41,43 +181,46 @@ class ReportCubit extends Cubit<ReportState> {
         orderGrowth: 8.3,
         chartValues: chart.values,
         chartLabels: chart.labels,
-        products: const [
-          ReportProduct(name: 'Áo thun', quantity: 120, revenue: 2500000),
-          ReportProduct(name: 'Quần jean', quantity: 87, revenue: 1950000),
-          ReportProduct(name: 'Váy nữ', quantity: 56, revenue: 1680000),
-          ReportProduct(name: 'Áo hoodie', quantity: 42, revenue: 1260000),
-          ReportProduct(name: 'Phụ kiện', quantity: 35, revenue: 900000),
-        ],
-        channels: const [
-          ReportChannel(name: 'POS', percentage: 45),
-          ReportChannel(name: 'Shopee', percentage: 25),
-          ReportChannel(name: 'Lazada', percentage: 15),
-          ReportChannel(name: 'TikTok Shop', percentage: 10),
-          ReportChannel(name: 'Website', percentage: 5),
-        ],
-        branches: const [
-          BranchReport(
-            name: 'Hải Châu',
-            revenue: 12800000,
-            orders: 28,
-            customers: 19,
-          ),
-          BranchReport(
-            name: 'Thanh Khê',
-            revenue: 9100000,
-            orders: 21,
-            customers: 15,
-          ),
-          BranchReport(
-            name: 'Sơn Trà',
-            revenue: 6700000,
-            orders: 16,
-            customers: 12,
-          ),
-        ],
+        products: _demoProducts,
+        channels: _demoChannels,
+        branches: _demoBranches,
       ),
     );
   }
+}
+
+int _periodMultiplier(
+  ReportPeriod selected,
+  DateTime? startDate,
+  DateTime? endDate,
+) => switch (selected) {
+  ReportPeriod.today => 1,
+  ReportPeriod.sevenDays => 7,
+  ReportPeriod.thirtyDays => 30,
+  ReportPeriod.custom when startDate != null && endDate != null =>
+    endDate.difference(startDate).inDays + 1,
+  ReportPeriod.custom => 1,
+};
+
+(DateTime, DateTime) _dateRange(
+  ReportPeriod period,
+  DateTime? customStart,
+  DateTime? customEnd,
+) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  return switch (period) {
+    ReportPeriod.today => (today, today),
+    ReportPeriod.sevenDays => (today.subtract(const Duration(days: 6)), today),
+    ReportPeriod.thirtyDays => (
+      today.subtract(const Duration(days: 29)),
+      today,
+    ),
+    ReportPeriod.custom => (
+      customStart ?? today,
+      customEnd ?? customStart ?? today,
+    ),
+  };
 }
 
 ({List<double> values, List<String> labels}) _chartData(

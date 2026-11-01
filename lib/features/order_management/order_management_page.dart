@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../common/widgets/app_bottom_navigation.dart';
+import '../../core/api/api_service.dart';
 import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
 import '../authentication/data/repository/authentication_repository.dart';
@@ -11,9 +14,8 @@ import 'order_filter/order_filter_state.dart';
 import 'order_management_cubit.dart';
 import 'order_management_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _blueLight = Color(0xFFEAF3FF);
-const _background = Color(0xFFF6F8FC);
+const _blue = AppColors.brand;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF13213A);
 const _textSecondary = Color(0xFF7E8AA0);
 const _border = Color(0xFFE2E8F0);
@@ -32,6 +34,7 @@ class OrderManagementPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => OrderManagementCubit(
         fixedBranch: auth.canManageMultipleBranches ? null : auth.activeBranch,
+        apiService: getIt<ApiService>(),
       )..loadOrders(),
       child: const _OrderManagementView(),
     );
@@ -76,15 +79,8 @@ class _OrderManagementView extends StatelessWidget {
                 context.goNamed(AppRouteName.reports);
               } else if (index == 4) {
                 context.goNamed(AppRouteName.more);
-              } else if (index != 1) {
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    const SnackBar(
-                      content: Text('This feature is under development.'),
-                      duration: Duration(seconds: 1),
-                    ),
-                  );
+              } else if (index == 2) {
+                context.pushNamed(AppRouteName.productScan);
               }
             },
           ),
@@ -100,38 +96,38 @@ class _OrdersHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: _border)),
-      ),
+      height: 82,
+      padding: const EdgeInsets.fromLTRB(16, 10, 12, 6),
+      color: _background,
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: _blueLight,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: const Icon(
-              Icons.receipt_long_rounded,
-              color: _blue,
-              size: 20,
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Orders',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textPrimary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  '42 orders today',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textSecondary,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 10),
-          const Text(
-            'Orders',
-            style: TextStyle(
-              fontFamily: _fontFamily,
-              color: _textPrimary,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const Spacer(),
           IconButton(
             tooltip: 'Filter orders',
             onPressed: () async {
@@ -144,11 +140,7 @@ class _OrdersHeader extends StatelessWidget {
                 );
               }
             },
-            icon: const Icon(
-              Icons.filter_alt_outlined,
-              color: _textPrimary,
-              size: 23,
-            ),
+            icon: const Icon(Icons.tune_rounded, color: _blue, size: 21),
           ),
         ],
       ),
@@ -192,9 +184,6 @@ class _OrdersContent extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 6),
-        _TopSellingProducts(products: state.topSellingProducts),
-        const SizedBox(height: 12),
-        _LowStockAlert(count: state.lowStockCount),
       ],
     );
   }
@@ -224,7 +213,7 @@ class _OrderFilters extends StatelessWidget {
             child: InkWell(
               onTap: () =>
                   context.read<OrderManagementCubit>().filterChanged(item.$1),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(20),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(
@@ -233,7 +222,7 @@ class _OrderFilters extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: isSelected ? _blue : Colors.white,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: isSelected ? _blue : _border),
                 ),
                 child: Text(
@@ -272,7 +261,7 @@ class _OrderSearchField extends StatelessWidget {
           fontSize: 14,
         ),
         decoration: InputDecoration(
-          hintText: 'Search order code or channel...',
+          hintText: 'Search by order ID or sales channel...',
           hintStyle: const TextStyle(
             fontFamily: _fontFamily,
             color: _textSecondary,
@@ -311,12 +300,12 @@ class _OrderCard extends StatelessWidget {
     return InkWell(
       onTap: () =>
           context.pushNamed(AppRouteName.orderDetail, extra: order.code),
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: _border),
         ),
         child: Row(
@@ -408,6 +397,7 @@ class _OrderCard extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _TopSellingProducts extends StatelessWidget {
   const _TopSellingProducts({required this.products});
 
@@ -486,6 +476,7 @@ class _TopSellingProducts extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _LowStockAlert extends StatelessWidget {
   const _LowStockAlert({required this.count});
 
@@ -561,63 +552,7 @@ class _OrdersNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NavigationBarTheme(
-      data: NavigationBarThemeData(
-        height: 70,
-        backgroundColor: Colors.white,
-        indicatorColor: _blueLight,
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
-            fontFamily: _fontFamily,
-            color: states.contains(WidgetState.selected)
-                ? _blue
-                : _textSecondary,
-            fontSize: 11,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w400,
-          ),
-        ),
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? _blue
-                : _textSecondary,
-            size: 22,
-          ),
-        ),
-      ),
-      child: NavigationBar(
-        selectedIndex: 1,
-        onDestinationSelected: onSelected,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded),
-            label: 'Orders',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.qr_code_scanner_rounded),
-            label: 'Scan',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bar_chart_outlined),
-            selectedIcon: Icon(Icons.bar_chart_rounded),
-            label: 'Reports',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view_rounded),
-            label: 'More',
-          ),
-        ],
-      ),
-    );
+    return AppBottomNavigation(selectedIndex: 1, onSelected: onSelected);
   }
 }
 

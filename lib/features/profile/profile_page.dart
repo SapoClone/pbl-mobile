@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,9 +10,9 @@ import '../authentication/data/repository/authentication_repository.dart';
 import 'profile_cubit.dart';
 import 'profile_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _blueLight = Color(0xFFEAF3FF);
-const _background = Color(0xFFF6F8FC);
+const _blue = AppColors.brand;
+const _blueLight = AppColors.brandLight;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF13213A);
 const _textSecondary = Color(0xFF7E8AA0);
 const _border = Color(0xFFE2E8F0);
@@ -37,14 +38,14 @@ class _ProfileView extends StatelessWidget {
     builder: (context, state) => Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: _background,
+        surfaceTintColor: Colors.transparent,
         leading: IconButton(
           onPressed: () => context.pop(),
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: const Text(
-          'Tài khoản',
+          'Account',
           style: TextStyle(
             fontFamily: _fontFamily,
             color: _textPrimary,
@@ -103,13 +104,13 @@ class _ProfileView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          _InfoRow(label: 'Doanh nghiệp', value: state.storeName),
-          _InfoRow(label: 'Chi nhánh hiện tại', value: state.branch),
+          _InfoRow(label: 'Business', value: state.storeName),
+          _InfoRow(label: 'Current branch', value: state.branch),
           const SizedBox(height: 14),
           if (context.read<ProfileCubit>().canManageMultipleBranches)
             _ActionTile(
               icon: Icons.swap_horiz_rounded,
-              title: 'Đổi chi nhánh',
+              title: 'Switch branch',
               onTap: () async {
                 final branch = await context.pushNamed<String>(
                   AppRouteName.changeBranch,
@@ -123,7 +124,7 @@ class _ProfileView extends StatelessWidget {
             ),
           _ActionTile(
             icon: Icons.notifications_none_rounded,
-            title: 'Thông báo',
+            title: 'Notifications',
             trailing: Switch(
               value: state.notificationsEnabled,
               activeThumbColor: _blue,
@@ -133,30 +134,30 @@ class _ProfileView extends StatelessWidget {
           ),
           _ActionTile(
             icon: Icons.lock_outline_rounded,
-            title: 'Đổi mật khẩu',
+            title: 'Change password',
             onTap: () => context.pushNamed(AppRouteName.changePassword),
           ),
           const SizedBox(height: 10),
           _ActionTile(
             icon: Icons.logout_rounded,
-            title: 'Đăng xuất',
+            title: 'Sign out',
             color: _red,
             onTap: () async {
               final shouldLogout = await showDialog<bool>(
                 context: context,
                 builder: (dialogContext) => AlertDialog(
-                  title: const Text('Đăng xuất?'),
+                  title: const Text('Sign out?'),
                   content: const Text(
-                    'Bạn có chắc muốn đăng xuất khỏi tài khoản?',
+                    'Are you sure you want to sign out of your account?',
                   ),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(dialogContext, false),
-                      child: const Text('Hủy'),
+                      child: const Text('Cancel'),
                     ),
                     FilledButton(
                       onPressed: () => Navigator.pop(dialogContext, true),
-                      child: const Text('Đăng xuất'),
+                      child: const Text('Sign out'),
                     ),
                   ],
                 ),
@@ -181,7 +182,7 @@ class ChangeBranchPage extends StatelessWidget {
     child: BlocBuilder<ProfileCubit, ProfileState>(
       builder: (context, state) => Scaffold(
         backgroundColor: _background,
-        appBar: _subAppBar(context, 'Chuyển chi nhánh'),
+        appBar: _subAppBar(context, 'Switch branch'),
         body: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -218,14 +219,14 @@ class ChangeBranchPage extends StatelessWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          'Đã chuyển sang chi nhánh ${state.branch}.',
+                          'Switched to the ${state.branch} branch.',
                         ),
                       ),
                     );
                     context.pop(state.branch);
                   },
                   style: FilledButton.styleFrom(backgroundColor: _blue),
-                  child: const Text('Xác nhận'),
+                  child: const Text('Confirm'),
                 ),
               ),
             ],
@@ -246,22 +247,22 @@ class ChangePasswordPage extends StatelessWidget {
         final cubit = context.read<ProfileCubit>();
         return Scaffold(
           backgroundColor: _background,
-          appBar: _subAppBar(context, 'Đổi mật khẩu'),
+          appBar: _subAppBar(context, 'Change password'),
           body: ListView(
             padding: const EdgeInsets.all(14),
             children: [
               _PasswordField(
-                label: 'Mật khẩu hiện tại',
+                label: 'Current password',
                 onChanged: cubit.currentPasswordChanged,
               ),
               const SizedBox(height: 12),
               _PasswordField(
-                label: 'Mật khẩu mới',
+                label: 'New password',
                 onChanged: cubit.newPasswordChanged,
               ),
               const SizedBox(height: 12),
               _PasswordField(
-                label: 'Xác nhận mật khẩu',
+                label: 'Confirm password',
                 onChanged: cubit.confirmPasswordChanged,
               ),
               if (state.passwordError != null)
@@ -284,14 +285,14 @@ class ChangePasswordPage extends StatelessWidget {
                     if (cubit.changePassword()) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Đổi mật khẩu thành công.'),
+                          content: Text('Password changed successfully.'),
                         ),
                       );
                       context.pop();
                     }
                   },
                   style: FilledButton.styleFrom(backgroundColor: _blue),
-                  child: const Text('Đổi mật khẩu'),
+                  child: const Text('Change password'),
                 ),
               ),
             ],
@@ -327,11 +328,11 @@ class _PasswordFieldState extends State<_PasswordField> {
         ),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
         borderSide: const BorderSide(color: _border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
         borderSide: const BorderSide(color: _blue),
       ),
     ),
@@ -443,6 +444,6 @@ const _titleStyle = TextStyle(
 );
 final _decoration = BoxDecoration(
   color: Colors.white,
-  borderRadius: BorderRadius.circular(10),
+  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
   border: Border.all(color: _border),
 );

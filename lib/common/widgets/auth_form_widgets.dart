@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../resources/app_colors.dart';
+
 import '../resources/app_theme.dart';
 
-const authBrandBlue = Color(0xFF1769E8);
-const authBrandBlueDark = Color(0xFF0758D1);
+const authBrandBlue = AppColors.brand;
+const authBrandBlueDark = AppColors.brandDark;
 const authTextPrimary = Color(0xFF17233C);
 const authTextSecondary = Color(0xFF8C96A8);
 const authFieldBorder = Color(0xFFDDE3EC);
@@ -176,11 +178,11 @@ class AuthTextField extends StatelessWidget {
           filled: true,
           fillColor: Colors.white,
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppTheme.controlRadius),
             borderSide: const BorderSide(color: authFieldBorder),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppTheme.controlRadius),
             borderSide: const BorderSide(color: authBrandBlue, width: 1.5),
           ),
         ),
@@ -207,7 +209,7 @@ class AuthPrimaryButton extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
         gradient: const LinearGradient(
           colors: [authBrandBlue, authBrandBlueDark],
         ),
@@ -221,7 +223,7 @@ class AuthPrimaryButton extends StatelessWidget {
             disabledBackgroundColor: Colors.transparent,
             shadowColor: Colors.transparent,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
             ),
           ),
           child: isLoading

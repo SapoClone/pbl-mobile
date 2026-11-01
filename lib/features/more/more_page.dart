@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import '../../common/resources/app_colors.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../common/widgets/app_bottom_navigation.dart';
 import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
 import '../authentication/data/repository/authentication_repository.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _blueLight = Color(0xFFEAF3FF);
-const _background = Color(0xFFF6F8FC);
+const _blue = AppColors.brand;
+const _blueLight = AppColors.brandLight;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF13213A);
 const _textSecondary = Color(0xFF7E8AA0);
 const _border = Color(0xFFE2E8F0);
@@ -25,27 +27,39 @@ class MorePage extends StatelessWidget {
       backgroundColor: _background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        title: const Text(
-          'Quản lý',
-          style: TextStyle(
-            fontFamily: _fontFamily,
-            color: _textPrimary,
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: _border),
+        toolbarHeight: 78,
+        backgroundColor: _background,
+        surfaceTintColor: Colors.transparent,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Management',
+              style: TextStyle(
+                fontFamily: _fontFamily,
+                color: _textPrimary,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+              ),
+            ),
+            Text(
+              'Downtown Store',
+              style: TextStyle(
+                fontFamily: _fontFamily,
+                color: _textSecondary,
+                fontSize: 11,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           const Text(
-            'Quản lý cửa hàng',
+            'Store management',
             style: TextStyle(
               fontFamily: _fontFamily,
               color: _textSecondary,
@@ -56,43 +70,43 @@ class MorePage extends StatelessWidget {
           const SizedBox(height: 10),
           _ManagementTile(
             icon: Icons.inventory_2_outlined,
-            title: 'Sản phẩm',
-            subtitle: 'Danh sách và thông tin chi tiết sản phẩm',
+            title: 'Products',
+            subtitle: 'Product list and details',
             onTap: () => context.pushNamed(AppRouteName.productManagement),
           ),
           const SizedBox(height: 10),
           _ManagementTile(
             icon: Icons.warehouse_outlined,
-            title: 'Tồn kho',
+            title: 'Inventory',
             subtitle: canManageMultipleBranches
-                ? 'Tổng quan và tồn kho theo chi nhánh'
-                : 'Tồn kho tại chi nhánh đang quản lý',
+                ? 'Overview and inventory by branch'
+                : 'Inventory at your managed branch',
             onTap: () => context.pushNamed(AppRouteName.inventoryManagement),
           ),
           const SizedBox(height: 10),
           _ManagementTile(
             icon: Icons.fact_check_outlined,
-            title: 'Kiểm kho',
-            subtitle: 'Quét sản phẩm và đối chiếu số lượng thực tế',
+            title: 'Stocktake',
+            subtitle: 'Scan products and verify physical quantities',
             onTap: () => context.pushNamed(AppRouteName.stocktake),
           ),
           const SizedBox(height: 10),
           _ManagementTile(
             icon: Icons.warning_amber_rounded,
-            title: 'Cảnh báo tồn kho',
-            subtitle: 'Sản phẩm sắp hết và cần nhập thêm',
+            title: 'Inventory alerts',
+            subtitle: 'Low-stock products that need replenishment',
             onTap: () => context.pushNamed(AppRouteName.lowStockAlerts),
           ),
           const SizedBox(height: 10),
           _ManagementTile(
             icon: Icons.people_outline_rounded,
-            title: 'Khách hàng',
-            subtitle: 'Danh sách và lịch sử mua hàng',
+            title: 'Customers',
+            subtitle: 'Customer list and purchase history',
             onTap: () => context.pushNamed(AppRouteName.customerManagement),
           ),
           const SizedBox(height: 18),
           const Text(
-            'Tài khoản & tiện ích',
+            'Account & utilities',
             style: TextStyle(
               fontFamily: _fontFamily,
               color: _textSecondary,
@@ -103,91 +117,29 @@ class MorePage extends StatelessWidget {
           const SizedBox(height: 10),
           _ManagementTile(
             icon: Icons.notifications_none_rounded,
-            title: 'Thông báo',
-            subtitle: 'Đơn hàng, tồn kho và hoạt động cửa hàng',
+            title: 'Notifications',
+            subtitle: 'Orders, inventory, and store activity',
             onTap: () => context.pushNamed(AppRouteName.notifications),
           ),
           const SizedBox(height: 10),
           _ManagementTile(
             icon: Icons.person_outline_rounded,
-            title: 'Tài khoản',
+            title: 'Account',
             subtitle: canManageMultipleBranches
-                ? 'Hồ sơ, chi nhánh và bảo mật'
-                : 'Hồ sơ và bảo mật tài khoản',
+                ? 'Profile, branches, and security'
+                : 'Profile and account security',
             onTap: () => context.pushNamed(AppRouteName.profile),
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          height: 70,
-          backgroundColor: Colors.white,
-          indicatorColor: _blueLight,
-          labelTextStyle: WidgetStateProperty.resolveWith(
-            (states) => TextStyle(
-              fontFamily: _fontFamily,
-              color: states.contains(WidgetState.selected)
-                  ? _blue
-                  : _textSecondary,
-              fontSize: 11,
-              fontWeight: states.contains(WidgetState.selected)
-                  ? FontWeight.w700
-                  : FontWeight.w400,
-            ),
-          ),
-          iconTheme: WidgetStateProperty.resolveWith(
-            (states) => IconThemeData(
-              color: states.contains(WidgetState.selected)
-                  ? _blue
-                  : _textSecondary,
-              size: 22,
-            ),
-          ),
-        ),
-        child: NavigationBar(
-          selectedIndex: 4,
-          onDestinationSelected: (index) {
-            if (index == 0) context.goNamed(AppRouteName.home);
-            if (index == 1) context.goNamed(AppRouteName.orderManagement);
-            if (index == 3) context.goNamed(AppRouteName.reports);
-            if (index != 0 && index != 1 && index != 3 && index != 4) {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(
-                    content: Text('This feature is under development.'),
-                    duration: Duration(seconds: 1),
-                  ),
-                );
-            }
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(Icons.receipt_long_rounded),
-              label: 'Orders',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.qr_code_scanner_rounded),
-              label: 'Scan',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.bar_chart_outlined),
-              selectedIcon: Icon(Icons.bar_chart_rounded),
-              label: 'Reports',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.grid_view_outlined),
-              selectedIcon: Icon(Icons.grid_view_rounded),
-              label: 'More',
-            ),
-          ],
-        ),
+      bottomNavigationBar: AppBottomNavigation(
+        selectedIndex: 4,
+        onSelected: (index) {
+          if (index == 0) context.goNamed(AppRouteName.home);
+          if (index == 1) context.goNamed(AppRouteName.orderManagement);
+          if (index == 2) context.pushNamed(AppRouteName.productScan);
+          if (index == 3) context.goNamed(AppRouteName.reports);
+        },
       ),
     );
   }
@@ -211,12 +163,12 @@ class _ManagementTile extends StatelessWidget {
     return Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         side: const BorderSide(color: _border),
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         child: Padding(
           padding: const EdgeInsets.all(15),
           child: Row(
@@ -226,7 +178,7 @@ class _ManagementTile extends StatelessWidget {
                 height: 46,
                 decoration: BoxDecoration(
                   color: _blueLight,
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(icon, color: _blue, size: 24),
               ),

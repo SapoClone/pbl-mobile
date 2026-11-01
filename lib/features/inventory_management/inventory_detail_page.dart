@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../common/resources/app_colors.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/resources/app_theme.dart';
@@ -6,8 +7,8 @@ import '../../core/di/di.dart';
 import '../authentication/data/repository/authentication_repository.dart';
 import 'inventory_management_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _background = Color(0xFFF7F9FC);
+const _blue = AppColors.brand;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF17233C);
 const _textSecondary = Color(0xFF7C899F);
 const _border = Color(0xFFE2E8F0);
@@ -26,9 +27,9 @@ class InventoryDetailPage extends StatelessWidget {
     final available = item.quantity - reserved;
     final branchStocks = auth.canManageMultipleBranches
         ? <String, int>{
-            'Hải Châu': (item.quantity * 0.32).round(),
-            'Thanh Khê': (item.quantity * 0.56).round(),
-            'Sơn Trà':
+            'Downtown': (item.quantity * 0.32).round(),
+            'Westside': (item.quantity * 0.56).round(),
+            'Riverside':
                 item.quantity -
                 (item.quantity * 0.32).round() -
                 (item.quantity * 0.56).round(),
@@ -37,14 +38,14 @@ class InventoryDetailPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: _background,
+        surfaceTintColor: Colors.transparent,
         leading: IconButton(
           onPressed: () => context.pop(),
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: const Text(
-          'Tồn kho',
+          'Inventory',
           style: TextStyle(
             fontFamily: _fontFamily,
             color: _textPrimary,
@@ -95,8 +96,8 @@ class InventoryDetailPage extends StatelessWidget {
               children: [
                 Text(
                   auth.canManageMultipleBranches
-                      ? 'Tồn kho theo chi nhánh'
-                      : 'Tồn kho tại chi nhánh',
+                      ? 'Inventory by branch'
+                      : 'Branch inventory',
                   style: _titleStyle,
                 ),
                 const SizedBox(height: 12),
@@ -120,7 +121,7 @@ class InventoryDetailPage extends StatelessWidget {
                 const Divider(color: _border),
                 Row(
                   children: [
-                    const Expanded(child: Text('Tổng', style: _titleStyle)),
+                    const Expanded(child: Text('Total', style: _titleStyle)),
                     Text('${item.quantity}', style: _titleStyle),
                   ],
                 ),
@@ -133,11 +134,11 @@ class InventoryDetailPage extends StatelessWidget {
             decoration: _cardDecoration,
             child: Column(
               children: [
-                _StockRow(label: 'Tồn thực tế', value: item.quantity),
+                _StockRow(label: 'Physical stock', value: item.quantity),
                 const SizedBox(height: 12),
-                _StockRow(label: 'Đang giữ', value: reserved),
+                _StockRow(label: 'Reserved', value: reserved),
                 const SizedBox(height: 12),
-                _StockRow(label: 'Khả dụng', value: available, color: _green),
+                _StockRow(label: 'Available', value: available, color: _green),
               ],
             ),
           ),
@@ -185,6 +186,6 @@ const _infoStyle = TextStyle(
 );
 final _cardDecoration = BoxDecoration(
   color: Colors.white,
-  borderRadius: BorderRadius.circular(10),
+  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
   border: Border.all(color: _border),
 );

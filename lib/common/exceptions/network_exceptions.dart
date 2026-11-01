@@ -89,8 +89,9 @@ class NetworkExceptions with _$NetworkExceptions {
                       const NetworkExceptions.unauthorisedRequest();
                   break;
                 case 404:
-                  networkExceptions =
-                      const NetworkExceptions.notFound('Not found');
+                  networkExceptions = const NetworkExceptions.notFound(
+                    'Not found',
+                  );
                   break;
                 case 409:
                   networkExceptions = const NetworkExceptions.conflict();

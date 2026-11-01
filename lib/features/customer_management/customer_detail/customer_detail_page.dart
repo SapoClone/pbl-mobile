@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -8,9 +9,9 @@ import '../customer_management_state.dart';
 import 'customer_detail_cubit.dart';
 import 'customer_detail_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _blueLight = Color(0xFFEAF3FF);
-const _background = Color(0xFFF7F9FC);
+const _blue = AppColors.brand;
+const _blueLight = AppColors.brandLight;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF17233C);
 const _textSecondary = Color(0xFF7C899F);
 const _border = Color(0xFFE2E8F0);
@@ -42,14 +43,14 @@ class _CustomerDetailView extends StatelessWidget {
         return Scaffold(
           backgroundColor: _background,
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
+            backgroundColor: _background,
+            surfaceTintColor: Colors.transparent,
             leading: IconButton(
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
             title: const Text(
-              'Chi tiết khách hàng',
+              'Customer details',
               style: TextStyle(
                 fontFamily: _fontFamily,
                 color: _textPrimary,
@@ -74,22 +75,22 @@ class _CustomerDetailView extends StatelessWidget {
                   Expanded(
                     flex: 2,
                     child: _MetricCard(
-                      label: 'Tổng chi tiêu',
+                      label: 'Total spent',
                       value:
-                          '${NumberFormat.compact(locale: 'vi').format(customer.totalSpent)}đ',
+                          'VND ${NumberFormat.compact(locale: 'en').format(customer.totalSpent)}',
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: _MetricCard(
-                      label: 'Số đơn',
+                      label: 'Orders',
                       value: '${customer.orderCount}',
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: _MetricCard(
-                      label: 'Điểm',
+                      label: 'Points',
                       value: '${customer.points}',
                     ),
                   ),
@@ -128,7 +129,7 @@ class _CustomerDetailView extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 16),
-              const Text('Lịch sử mua hàng', style: _sectionTitle),
+              const Text('Purchase history', style: _sectionTitle),
               const SizedBox(height: 9),
               _OrderHistoryCard(orders: state.orders),
               const SizedBox(height: 18),
@@ -138,7 +139,7 @@ class _CustomerDetailView extends StatelessWidget {
                   onPressed: () => _showNoteSheet(context),
                   style: FilledButton.styleFrom(backgroundColor: _blue),
                   child: const Text(
-                    'Thêm ghi chú',
+                    'Add note',
                     style: TextStyle(
                       fontFamily: _fontFamily,
                       fontWeight: FontWeight.w700,
@@ -166,9 +167,9 @@ class _CustomerDetailView extends StatelessWidget {
           BlocProvider.value(value: cubit, child: const _NoteSheet()),
     );
     if (saved == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã lưu ghi chú khách hàng.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Customer note saved.')));
     }
   }
 }
@@ -192,7 +193,7 @@ class _NoteSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Thêm ghi chú', style: _sectionTitle),
+              const Text('Add note', style: _sectionTitle),
               const SizedBox(height: 12),
               TextField(
                 autofocus: true,
@@ -205,7 +206,7 @@ class _NoteSheet extends StatelessWidget {
                   fontSize: 14,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Nhập ghi chú về khách hàng...',
+                  hintText: 'Enter a note about this customer...',
                   hintStyle: const TextStyle(
                     fontFamily: _fontFamily,
                     color: _textSecondary,
@@ -246,7 +247,7 @@ class _NoteSheet extends StatelessWidget {
                     if (cubit.saveNote()) Navigator.pop(context, true);
                   },
                   style: FilledButton.styleFrom(backgroundColor: _blue),
-                  child: const Text('Lưu ghi chú'),
+                  child: const Text('Save note'),
                 ),
               ),
             ],
@@ -359,7 +360,7 @@ class _OrderHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final format = NumberFormat.decimalPattern('vi');
+    final format = NumberFormat.decimalPattern('en');
     return Container(
       decoration: _cardDecoration,
       child: Column(
@@ -376,7 +377,7 @@ class _OrderHistoryCard extends StatelessWidget {
               children: [
                 Expanded(child: Text(order.code, style: _sectionTitle)),
                 Text(
-                  '${format.format(order.amount)}đ',
+                  'VND ${format.format(order.amount)}',
                   style: const TextStyle(
                     fontFamily: _fontFamily,
                     color: _textPrimary,
@@ -410,6 +411,6 @@ const _sectionTitle = TextStyle(
 );
 final _cardDecoration = BoxDecoration(
   color: Colors.white,
-  borderRadius: BorderRadius.circular(10),
+  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
   border: Border.all(color: _border),
 );

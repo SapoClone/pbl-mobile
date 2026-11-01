@@ -19,7 +19,7 @@ class StocktakeLine extends Equatable {
 
 class StocktakeState extends Equatable {
   const StocktakeState({
-    this.warehouse = 'Hải Châu',
+    this.warehouse = 'Downtown',
     this.barcode = '',
     this.note = '',
     this.lines = const [

@@ -1,20 +1,23 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../common/widgets/app_bottom_navigation.dart';
+import '../../core/api/api_service.dart';
 import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
 import '../authentication/data/repository/authentication_repository.dart';
 import 'report_cubit.dart';
 import 'report_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _blueLight = Color(0xFFEAF3FF);
-const _background = Color(0xFFF6F8FC);
+const _blue = AppColors.brand;
+const _blueLight = AppColors.brandLight;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF13213A);
 const _textSecondary = Color(0xFF7E8AA0);
 const _border = Color(0xFFE2E8F0);
@@ -27,7 +30,7 @@ class ReportPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ReportCubit()..load(),
+      create: (_) => ReportCubit(apiService: getIt<ApiService>())..load(),
       child: const _ReportView(),
     );
   }
@@ -46,20 +49,32 @@ class _ReportView extends StatelessWidget {
           backgroundColor: _background,
           appBar: AppBar(
             automaticallyImplyLeading: false,
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
-            title: const Text(
-              'Báo cáo',
-              style: TextStyle(
-                fontFamily: _fontFamily,
-                color: _textPrimary,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            bottom: const PreferredSize(
-              preferredSize: Size.fromHeight(1),
-              child: Divider(height: 1, color: _border),
+            toolbarHeight: 78,
+            backgroundColor: _background,
+            surfaceTintColor: Colors.transparent,
+            title: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Reports',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textPrimary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                Text(
+                  'Business overview',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
             ),
           ),
           body: RefreshIndicator(
@@ -92,7 +107,7 @@ class _ReportView extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: _SummaryCard(
-                          label: 'Số đơn',
+                          label: 'Orders',
                           value: '${state.orderCount}',
                           growth: state.orderGrowth,
                         ),
@@ -116,8 +131,8 @@ class _ReportView extends StatelessWidget {
                   const SizedBox(height: 12),
                   _ReportLink(
                     icon: Icons.show_chart_rounded,
-                    title: 'Báo cáo bán hàng',
-                    subtitle: 'Doanh thu và kênh bán',
+                    title: 'Sales report',
+                    subtitle: 'Revenue and sales channels',
                     onTap: () => context.pushNamed(
                       AppRouteName.reportDetail,
                       extra: ReportDetailType.sales,
@@ -125,8 +140,8 @@ class _ReportView extends StatelessWidget {
                   ),
                   _ReportLink(
                     icon: Icons.inventory_2_outlined,
-                    title: 'Báo cáo sản phẩm',
-                    subtitle: 'Sản phẩm bán chạy',
+                    title: 'Product report',
+                    subtitle: 'Best-selling products',
                     onTap: () => context.pushNamed(
                       AppRouteName.reportDetail,
                       extra: ReportDetailType.products,
@@ -135,8 +150,8 @@ class _ReportView extends StatelessWidget {
                   if (canManageMultipleBranches)
                     _ReportLink(
                       icon: Icons.store_outlined,
-                      title: 'Báo cáo theo chi nhánh',
-                      subtitle: 'Hiệu quả từng cửa hàng',
+                      title: 'Branch report',
+                      subtitle: 'Performance by store',
                       onTap: () => context.pushNamed(
                         AppRouteName.reportDetail,
                         extra: ReportDetailType.branches,
@@ -150,6 +165,7 @@ class _ReportView extends StatelessWidget {
             onSelected: (index) {
               if (index == 0) context.goNamed(AppRouteName.home);
               if (index == 1) context.goNamed(AppRouteName.orderManagement);
+              if (index == 2) context.pushNamed(AppRouteName.productScan);
               if (index == 4) context.goNamed(AppRouteName.more);
             },
           ),
@@ -167,13 +183,13 @@ class ReportDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ReportCubit()..load(),
+      create: (_) => ReportCubit(apiService: getIt<ApiService>())..load(),
       child: BlocBuilder<ReportCubit, ReportState>(
         builder: (context, state) {
           final title = switch (type) {
-            ReportDetailType.sales => 'Báo cáo bán hàng',
-            ReportDetailType.products => 'Báo cáo sản phẩm',
-            ReportDetailType.branches => 'Báo cáo chi nhánh',
+            ReportDetailType.sales => 'Sales report',
+            ReportDetailType.products => 'Product report',
+            ReportDetailType.branches => 'Branch report',
           };
           return Scaffold(
             backgroundColor: _background,
@@ -225,9 +241,9 @@ class _PeriodSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const items = [
-      (ReportPeriod.today, 'Hôm nay'),
-      (ReportPeriod.sevenDays, '7 ngày'),
-      (ReportPeriod.thirtyDays, '30 ngày'),
+      (ReportPeriod.today, 'Today'),
+      (ReportPeriod.sevenDays, '7 days'),
+      (ReportPeriod.thirtyDays, '30 days'),
     ];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -307,21 +323,21 @@ Future<void> _selectCustomPeriod(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Chọn thời gian báo cáo', style: _titleStyle),
+            const Text('Select report period', style: _titleStyle),
             const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.today_outlined, color: _blue),
-              title: const Text('Một ngày cụ thể'),
-              subtitle: const Text('Xem báo cáo của một ngày'),
+              title: const Text('Specific date'),
+              subtitle: const Text('View a report for one day'),
               onTap: () =>
                   Navigator.pop(sheetContext, _CustomPeriodMode.singleDay),
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.date_range_outlined, color: _blue),
-              title: const Text('Khoảng ngày'),
-              subtitle: const Text('Chọn ngày bắt đầu và ngày kết thúc'),
+              title: const Text('Date range'),
+              subtitle: const Text('Select a start and end date'),
               onTap: () =>
                   Navigator.pop(sheetContext, _CustomPeriodMode.dateRange),
             ),
@@ -341,9 +357,9 @@ Future<void> _selectCustomPeriod(
       initialDate: state.customStartDate ?? today,
       firstDate: firstDate,
       lastDate: today,
-      helpText: 'CHỌN NGÀY BÁO CÁO',
-      cancelText: 'HỦY',
-      confirmText: 'CHỌN',
+      helpText: 'SELECT REPORT DATE',
+      cancelText: 'CANCEL',
+      confirmText: 'SELECT',
       builder: _buildDatePickerTheme,
     );
     if (selectedDate == null || !context.mounted) return;
@@ -362,10 +378,10 @@ Future<void> _selectCustomPeriod(
     firstDate: firstDate,
     lastDate: today,
     initialDateRange: DateTimeRange(start: initialStart, end: initialEnd),
-    helpText: 'CHỌN KHOẢNG NGÀY BÁO CÁO',
-    cancelText: 'HỦY',
-    confirmText: 'CHỌN',
-    saveText: 'CHỌN',
+    helpText: 'SELECT REPORT DATE RANGE',
+    cancelText: 'CANCEL',
+    confirmText: 'SELECT',
+    saveText: 'SELECT',
     builder: _buildDatePickerTheme,
   );
   if (selectedRange == null || !context.mounted) return;
@@ -413,21 +429,21 @@ Widget _buildDatePickerTheme(BuildContext context, Widget? child) {
 
 String _customPeriodLabel(ReportState state) {
   if (state.period != ReportPeriod.custom || state.customStartDate == null) {
-    return 'Tùy chỉnh';
+    return 'Custom';
   }
   final dateFormat = DateFormat('dd/MM/yyyy');
   final start = dateFormat.format(state.customStartDate!);
   final endDate = state.customEndDate ?? state.customStartDate!;
   if (DateUtils.isSameDay(state.customStartDate, endDate)) return start;
-  return '$start – ${dateFormat.format(endDate)}';
+  return '$start - ${dateFormat.format(endDate)}';
 }
 
 String _chartTitle(ReportState state) {
   if (state.period != ReportPeriod.custom) {
     return switch (state.period) {
-      ReportPeriod.today => 'Doanh thu hôm nay',
-      ReportPeriod.sevenDays => 'Doanh thu 7 ngày',
-      ReportPeriod.thirtyDays => 'Doanh thu 30 ngày',
+      ReportPeriod.today => "Today's revenue",
+      ReportPeriod.sevenDays => '7-day revenue',
+      ReportPeriod.thirtyDays => '30-day revenue',
       ReportPeriod.custom => 'Doanh thu',
     };
   }
@@ -499,7 +515,7 @@ class _SalesReport extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Biểu đồ doanh thu', style: _titleStyle),
+            const Text('Revenue chart', style: _titleStyle),
             const SizedBox(height: 16),
             SizedBox(
               height: 150,
@@ -516,7 +532,7 @@ class _SalesReport extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Kênh bán', style: _titleStyle),
+            const Text('Sales channels', style: _titleStyle),
             const SizedBox(height: 12),
             ...state.channels.map(
               (channel) => Padding(
@@ -576,7 +592,7 @@ class _ProductReport extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Top sản phẩm', style: _titleStyle),
+        const Text('Top products', style: _titleStyle),
         const SizedBox(height: 8),
         ...products.indexed.map(
           (entry) => Container(
@@ -668,13 +684,13 @@ class _BranchReportList extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _SmallMetric(
-                          label: 'Đơn hàng',
+                          label: 'Orders',
                           value: '${branch.orders}',
                         ),
                       ),
                       Expanded(
                         child: _SmallMetric(
-                          label: 'Khách hàng',
+                          label: 'Customers',
                           value: '${branch.customers}',
                         ),
                       ),
@@ -729,12 +745,12 @@ class _ReportLink extends StatelessWidget {
     child: Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         side: const BorderSide(color: _border),
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         child: Padding(
           padding: const EdgeInsets.all(13),
           child: Row(
@@ -784,7 +800,7 @@ class _Card extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppTheme.cardRadius),
       border: Border.all(color: _border),
     ),
     child: child,
@@ -795,59 +811,8 @@ class _ReportNavigationBar extends StatelessWidget {
   const _ReportNavigationBar({required this.onSelected});
   final ValueChanged<int> onSelected;
   @override
-  Widget build(BuildContext context) => NavigationBarTheme(
-    data: NavigationBarThemeData(
-      height: 70,
-      backgroundColor: Colors.white,
-      indicatorColor: _blueLight,
-      labelTextStyle: WidgetStateProperty.resolveWith(
-        (states) => TextStyle(
-          fontFamily: _fontFamily,
-          color: states.contains(WidgetState.selected) ? _blue : _textSecondary,
-          fontSize: 11,
-          fontWeight: states.contains(WidgetState.selected)
-              ? FontWeight.w700
-              : FontWeight.w400,
-        ),
-      ),
-      iconTheme: WidgetStateProperty.resolveWith(
-        (states) => IconThemeData(
-          color: states.contains(WidgetState.selected) ? _blue : _textSecondary,
-          size: 22,
-        ),
-      ),
-    ),
-    child: NavigationBar(
-      selectedIndex: 3,
-      onDestinationSelected: onSelected,
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home_rounded),
-          label: 'Home',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.receipt_long_outlined),
-          selectedIcon: Icon(Icons.receipt_long_rounded),
-          label: 'Orders',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.qr_code_scanner_rounded),
-          label: 'Scan',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.bar_chart_outlined),
-          selectedIcon: Icon(Icons.bar_chart_rounded),
-          label: 'Reports',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.grid_view_outlined),
-          selectedIcon: Icon(Icons.grid_view_rounded),
-          label: 'More',
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      AppBottomNavigation(selectedIndex: 3, onSelected: onSelected);
 }
 
 class _InteractiveBarChart extends StatefulWidget {
@@ -881,7 +846,7 @@ class _InteractiveBarChartState extends State<_InteractiveBarChart> {
         const chartHeight = 150.0;
         const tooltipWidth = 116.0;
         final slot = width / widget.values.length;
-        final maxValue = widget.values.reduce(math.max);
+        final maxValue = math.max(widget.values.reduce(math.max), 1.0);
         final selected = _selectedIndex;
         final tooltipLeft = selected == null
             ? 0.0
@@ -897,7 +862,7 @@ class _InteractiveBarChartState extends State<_InteractiveBarChart> {
                     47,
               );
         return Semantics(
-          label: 'Biểu đồ doanh thu. Chạm vào từng cột để xem số liệu.',
+          label: 'Revenue chart. Tap a bar to view its value.',
           child: SizedBox(
             height: 178,
             child: Stack(
@@ -994,7 +959,7 @@ class ReportBarPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
-    final maxValue = values.reduce(math.max);
+    final maxValue = math.max(values.reduce(math.max), 1.0);
     final slot = size.width / values.length;
     final paint = Paint()..color = _blue;
     for (var i = 0; i < values.length; i++) {
@@ -1068,4 +1033,4 @@ const _titleStyle = TextStyle(
   fontWeight: FontWeight.w700,
 );
 String _money(int value) =>
-    '${NumberFormat.decimalPattern('vi').format(value)}đ';
+    'VND ${NumberFormat.decimalPattern('en').format(value)}';

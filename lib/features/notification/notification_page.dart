@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import '../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../core/api/api_service.dart';
+import '../../core/di/di.dart';
 import 'notification_cubit.dart';
 import 'notification_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _background = Color(0xFFF6F8FC);
+const _blue = AppColors.brand;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF13213A);
 const _textSecondary = Color(0xFF7E8AA0);
 const _border = Color(0xFFE2E8F0);
@@ -18,7 +21,7 @@ class NotificationPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => NotificationCubit()..load(),
+    create: (_) => NotificationCubit(apiService: getIt<ApiService>())..load(),
     child: const _NotificationView(),
   );
 }
@@ -31,14 +34,14 @@ class _NotificationView extends StatelessWidget {
         builder: (context, state) => Scaffold(
           backgroundColor: _background,
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
+            backgroundColor: _background,
+            surfaceTintColor: Colors.transparent,
             leading: IconButton(
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
             title: const Text(
-              'Thông báo',
+              'Notifications',
               style: TextStyle(
                 fontFamily: _fontFamily,
                 color: _textPrimary,
@@ -51,7 +54,7 @@ class _NotificationView extends StatelessWidget {
                 TextButton(
                   onPressed: context.read<NotificationCubit>().markAllRead,
                   child: const Text(
-                    'Đọc tất cả',
+                    'Mark all as read',
                     style: TextStyle(
                       fontFamily: _fontFamily,
                       color: _blue,
@@ -79,7 +82,7 @@ class _NotificationView extends StatelessWidget {
                             SizedBox(height: 10),
                             Center(
                               child: Text(
-                                'Chưa có thông báo',
+                                'No notifications yet',
                                 style: TextStyle(
                                   fontFamily: _fontFamily,
                                   color: _textSecondary,
@@ -134,7 +137,7 @@ class _NotificationTile extends StatelessWidget {
       ),
     };
     return Material(
-      color: item.isRead ? Colors.white : const Color(0xFFF2F7FF),
+      color: item.isRead ? Colors.white : AppColors.brandSubtle,
       child: InkWell(
         onTap: () => context.read<NotificationCubit>().markRead(item.id),
         child: Padding(

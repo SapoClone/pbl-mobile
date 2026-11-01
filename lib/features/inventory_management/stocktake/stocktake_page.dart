@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,8 +10,8 @@ import '../../authentication/data/repository/authentication_repository.dart';
 import 'stocktake_cubit.dart';
 import 'stocktake_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _background = Color(0xFFF7F9FC);
+const _blue = AppColors.brand;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF17233C);
 const _border = Color(0xFFE2E8F0);
 const _fontFamily = AppTheme.fontFamily;
@@ -40,27 +41,45 @@ class _StocktakeView extends StatelessWidget {
         return Scaffold(
           backgroundColor: _background,
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
+            toolbarHeight: 76,
+            backgroundColor: _background,
+            surfaceTintColor: Colors.transparent,
             leading: IconButton(
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
-            title: const Text(
-              'Kiểm kho',
-              style: TextStyle(
-                fontFamily: _fontFamily,
-                color: _textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
+            title: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Stocktake',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textPrimary,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                Text(
+                  'Verify physical inventory',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: Color(0xFF7C899F),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
             ),
           ),
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
               Text(
-                canManageMultipleBranches ? 'Chọn kho' : 'Chi nhánh kiểm kho',
+                canManageMultipleBranches
+                    ? 'Select warehouse'
+                    : 'Stocktake branch',
                 style: _labelStyle,
               ),
               const SizedBox(height: 8),
@@ -68,7 +87,7 @@ class _StocktakeView extends StatelessWidget {
                 DropdownButtonFormField<String>(
                   initialValue: state.warehouse,
                   decoration: _inputDecoration(),
-                  items: const ['Hải Châu', 'Thanh Khê', 'Sơn Trà']
+                  items: const ['Downtown', 'Westside', 'Riverside']
                       .map(
                         (warehouse) => DropdownMenuItem(
                           value: warehouse,
@@ -91,7 +110,7 @@ class _StocktakeView extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: _border),
                   ),
                   child: Row(
@@ -107,25 +126,39 @@ class _StocktakeView extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 18),
-              const Text('Quét mã sản phẩm', style: _labelStyle),
+              const Text('Scan product code', style: _labelStyle),
               const SizedBox(height: 8),
               Container(
-                height: 104,
+                height: 170,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0F5FF),
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: const Color(0xFFDCE8FF)),
+                  color: AppColors.brandSubtle,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.brandBorder),
                 ),
                 child: const Center(
-                  child: Icon(
-                    Icons.qr_code_scanner_rounded,
-                    size: 45,
-                    color: _blue,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.qr_code_scanner_rounded,
+                        size: 48,
+                        color: _blue,
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'Tap to scan a barcode',
+                        style: TextStyle(
+                          color: _textPrimary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              const Text('Hoặc nhập thủ công', style: _labelStyle),
+              const Text('Or enter it manually', style: _labelStyle),
               const SizedBox(height: 8),
               TextField(
                 cursorColor: _blue,
@@ -154,7 +187,7 @@ class _StocktakeView extends StatelessWidget {
                       context.pushNamed(AppRouteName.stocktakeConfirmation),
                   style: FilledButton.styleFrom(backgroundColor: _blue),
                   child: const Text(
-                    'Bắt đầu kiểm kho',
+                    'Start stocktake',
                     style: TextStyle(
                       fontFamily: _fontFamily,
                       fontWeight: FontWeight.w700,
@@ -184,11 +217,11 @@ InputDecoration _inputDecoration({String? hintText}) {
     fillColor: Colors.white,
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(16),
       borderSide: const BorderSide(color: _border),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(16),
       borderSide: const BorderSide(color: _blue),
     ),
   );

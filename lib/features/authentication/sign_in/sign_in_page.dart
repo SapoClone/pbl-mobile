@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../common/resources/app_colors.dart';
 import '../../../common/resources/app_theme.dart';
 import '../../../core/di/di.dart';
 import '../../../navigation/route_const.dart';
@@ -9,8 +10,8 @@ import '../data/repository/authentication_repository.dart';
 import 'sign_in_cubit.dart';
 import 'sign_in_state.dart';
 
-const _brandBlue = Color(0xFF1769E8);
-const _brandBlueDark = Color(0xFF0758D1);
+const _brandBlue = AppColors.brand;
+const _brandBlueDark = AppColors.brandDark;
 const _textPrimary = Color(0xFF17233C);
 const _textSecondary = Color(0xFF8C96A8);
 const _fieldBorder = Color(0xFFDDE3EC);
@@ -39,7 +40,11 @@ class _SignInView extends StatelessWidget {
       listenWhen: (previous, current) => previous.status != current.status,
       listener: (context, state) {
         if (state.status == SignInStatus.success) {
-          context.goNamed(AppRouteName.home);
+          context.goNamed(
+            state.needsTenantSetup
+                ? AppRouteName.createTenant
+                : AppRouteName.home,
+          );
         }
       },
       child: Scaffold(
@@ -312,7 +317,7 @@ class _SignInOptions extends StatelessWidget {
             activeColor: _brandBlue,
             side: const BorderSide(color: _textSecondary, width: 1.5),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: BorderRadius.circular(6),
             ),
             onChanged: (value) => onRememberChanged(value ?? false),
           ),
@@ -367,7 +372,7 @@ class _GradientButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
         gradient: const LinearGradient(colors: [_brandBlue, _brandBlueDark]),
       ),
       child: SizedBox(
@@ -379,7 +384,7 @@ class _GradientButton extends StatelessWidget {
             disabledBackgroundColor: Colors.transparent,
             shadowColor: Colors.transparent,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
             ),
           ),
           child: isLoading
@@ -421,15 +426,15 @@ InputDecoration _inputDecoration({
     filled: true,
     fillColor: Colors.white,
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       borderSide: const BorderSide(color: _fieldBorder),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       borderSide: const BorderSide(color: _brandBlue, width: 1.5),
     ),
     errorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
       borderSide: const BorderSide(color: Colors.redAccent),
     ),
   );

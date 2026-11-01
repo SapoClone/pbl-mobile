@@ -12,7 +12,7 @@ class ProfileCubit extends Cubit<ProfileState> {
           name: authenticationRepository.currentAccount?.name ?? '',
           role:
               authenticationRepository.currentAccount?.roleLabel ??
-              'Chủ cửa hàng',
+              'Store owner',
           branch: authenticationRepository.activeBranch,
           storeName: authenticationRepository.storeName,
           branches: authenticationRepository.branches
@@ -34,7 +34,7 @@ class ProfileCubit extends Cubit<ProfileState> {
             name: _authenticationRepository.currentAccount?.name ?? '',
             role:
                 _authenticationRepository.currentAccount?.roleLabel ??
-                'Chủ cửa hàng',
+                'Store owner',
             storeName: _authenticationRepository.storeName,
             branch: _authenticationRepository.activeBranch,
             branches: _authenticationRepository.branches
@@ -46,7 +46,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         emit(
           state.copyWith(
             isLoading: false,
-            errorMessage: errorMessage ?? 'Không thể tải thông tin tài khoản.',
+            errorMessage: errorMessage ?? 'Unable to load account information.',
           ),
         );
     }
@@ -95,19 +95,23 @@ class ProfileCubit extends Cubit<ProfileState> {
     if (state.currentPassword.isEmpty ||
         state.newPassword.isEmpty ||
         state.confirmPassword.isEmpty) {
-      emit(state.copyWith(passwordError: 'Vui lòng nhập đầy đủ thông tin.'));
+      emit(state.copyWith(passwordError: 'Please complete all fields.'));
       return false;
     }
     if (state.currentPassword != '123456') {
-      emit(state.copyWith(passwordError: 'Mật khẩu hiện tại không đúng.'));
+      emit(state.copyWith(passwordError: 'The current password is incorrect.'));
       return false;
     }
     if (state.newPassword.length < 6) {
-      emit(state.copyWith(passwordError: 'Mật khẩu mới cần ít nhất 6 ký tự.'));
+      emit(
+        state.copyWith(
+          passwordError: 'The new password must be at least 6 characters.',
+        ),
+      );
       return false;
     }
     if (state.newPassword != state.confirmPassword) {
-      emit(state.copyWith(passwordError: 'Mật khẩu xác nhận không khớp.'));
+      emit(state.copyWith(passwordError: 'The passwords do not match.'));
       return false;
     }
     emit(

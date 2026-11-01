@@ -1,14 +1,68 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/api/api_parsing.dart';
+import '../../core/api/api_service.dart';
 import 'product_management_state.dart';
 
 class ProductManagementCubit extends Cubit<ProductManagementState> {
-  ProductManagementCubit() : super(const ProductManagementState());
+  ProductManagementCubit({ApiService? apiService})
+    : _apiService = apiService,
+      super(const ProductManagementState());
+
+  final ApiService? _apiService;
 
   Future<void> loadProducts() async {
     emit(
       state.copyWith(status: ProductManagementStatus.loading, clearError: true),
     );
+
+    if (_apiService != null) {
+      try {
+        final responses = await Future.wait([
+          _apiService.getProducts(),
+          _apiService.getStockLevels(),
+        ]);
+        final stockBySku = <String, int>{};
+        for (final row in apiItems(responses[1])) {
+          final sku = apiString(row, ['sku', 'skuCode']);
+          stockBySku[sku] =
+              (stockBySku[sku] ?? 0) +
+              apiNumber(row, ['available', 'onHand']).toInt();
+        }
+        final products = <ProductItem>[];
+        for (final raw in apiItems(responses[0])) {
+          final variants = raw['variants'] is List
+              ? (raw['variants'] as List).whereType<Map>()
+              : const <Map>[];
+          if (variants.isEmpty) {
+            products.add(_productFromApi(raw, stockBySku));
+          } else {
+            for (final variant in variants) {
+              products.add(
+                _productFromApi({
+                  ...raw,
+                  ...Map<String, dynamic>.from(variant),
+                }, stockBySku),
+              );
+            }
+          }
+        }
+        emit(
+          state.copyWith(
+            status: ProductManagementStatus.success,
+            products: products,
+          ),
+        );
+      } catch (error) {
+        emit(
+          state.copyWith(
+            status: ProductManagementStatus.failure,
+            errorMessage: apiError(error),
+          ),
+        );
+      }
+      return;
+    }
 
     // TODO: Replace mock data with ProductRepository.
     await Future<void>.delayed(const Duration(milliseconds: 350));
@@ -25,9 +79,9 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
             stock: 42,
             barcode: '090123456789',
             costPrice: 120000,
-            colors: ['Đen', 'Trắng', 'Xám'],
+            colors: ['Black', 'White', 'Gray'],
             sizes: ['S', 'M', 'L', 'XL'],
-            branchStocks: {'Hải Châu': 20, 'Thanh Khê': 15, 'Sơn Trà': 7},
+            branchStocks: {'Downtown': 20, 'Westside': 15, 'Riverside': 7},
             salesChannels: [
               ProductSalesChannel.shopee,
               ProductSalesChannel.lazada,
@@ -43,9 +97,9 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
             stock: 7,
             barcode: '090123456790',
             costPrice: 280000,
-            colors: ['Xanh', 'Đen'],
+            colors: ['Blue', 'Black'],
             sizes: ['28', '30', '32'],
-            branchStocks: {'Hải Châu': 3, 'Thanh Khê': 2, 'Sơn Trà': 2},
+            branchStocks: {'Downtown': 3, 'Westside': 2, 'Riverside': 2},
             salesChannels: [
               ProductSalesChannel.shopee,
               ProductSalesChannel.website,
@@ -60,9 +114,9 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
             stock: 0,
             barcode: '090123456791',
             costPrice: 310000,
-            colors: ['Đen'],
+            colors: ['Black'],
             sizes: ['S', 'M', 'L'],
-            branchStocks: {'Hải Châu': 0, 'Thanh Khê': 0, 'Sơn Trà': 0},
+            branchStocks: {'Downtown': 0, 'Westside': 0, 'Riverside': 0},
             salesChannels: [
               ProductSalesChannel.lazada,
               ProductSalesChannel.tiktokShop,
@@ -89,6 +143,25 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
           ),
         ],
       ),
+    );
+  }
+
+  ProductItem _productFromApi(
+    Map<String, dynamic> raw,
+    Map<String, int> stockBySku,
+  ) {
+    final sku = apiString(raw, ['skuCode', 'sku']);
+    final status = apiString(raw, ['status'], 'ACTIVE').toUpperCase();
+    return ProductItem(
+      id: apiString(raw, ['id', 'productId']),
+      name: apiString(raw, ['name']),
+      sku: sku,
+      category: apiString(raw, ['categoryName', 'category'], 'Uncategorized'),
+      price: apiNumber(raw, ['basePrice', 'price']).toInt(),
+      stock: stockBySku[sku] ?? apiNumber(raw, ['stock', 'available']).toInt(),
+      isActive: status == 'ACTIVE',
+      barcode: apiString(raw, ['barcode']),
+      costPrice: apiNumber(raw, ['costPrice', 'averageCost']).toInt(),
     );
   }
 

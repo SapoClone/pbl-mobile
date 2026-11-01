@@ -43,11 +43,11 @@ class ResetPasswordState extends Equatable {
 
   @override
   List<Object?> get props => [
-        password,
-        confirmPassword,
-        obscurePassword,
-        obscureConfirmPassword,
-        status,
-        errorMessage,
-      ];
+    password,
+    confirmPassword,
+    obscurePassword,
+    obscureConfirmPassword,
+    status,
+    errorMessage,
+  ];
 }

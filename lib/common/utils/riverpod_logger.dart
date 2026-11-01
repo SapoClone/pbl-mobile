@@ -9,15 +9,12 @@ class RiverpodLogger extends ProviderObserver {
     Object? value,
     ProviderContainer container,
   ) {
-    log(
-      '''
+    log('''
         {
           "provider_add": "${provider.name ?? provider.runtimeType}",
           "value": "$value"
         }
-    ''',
-      name: '${provider.name ?? provider.runtimeType}',
-    );
+    ''', name: '${provider.name ?? provider.runtimeType}');
   }
 
   @override
@@ -27,26 +24,20 @@ class RiverpodLogger extends ProviderObserver {
     Object? newValue,
     ProviderContainer container,
   ) {
-    log(
-      '''
+    log('''
           {
             "provider": "${provider.name ?? provider.runtimeType}",
             "newValue": "$newValue"
           }
-    ''',
-      name: '${provider.name ?? provider.runtimeType}',
-    );
+    ''', name: '${provider.name ?? provider.runtimeType}');
   }
 
   @override
   void didDisposeProvider(ProviderBase provider, ProviderContainer container) {
-    log(
-      '''
+    log('''
         {
           "provider_dispose_called": "${provider.name ?? provider.runtimeType}",
         }
-    ''',
-      name: '${provider.name ?? provider.runtimeType}',
-    );
+    ''', name: '${provider.name ?? provider.runtimeType}');
   }
 }

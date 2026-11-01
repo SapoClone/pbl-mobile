@@ -3,6 +3,7 @@ abstract class AppRouteName {
   static const signUp = 'sign-up';
   static const forgotPassword = 'forgot-password';
   static const resetPassword = 'reset-password';
+  static const createTenant = 'create-tenant';
   static const home = 'home';
   static const orderManagement = 'order-management';
   static const orderFilter = 'order-filter';
@@ -33,6 +34,7 @@ abstract class AppRoutePath {
   static const signUp = '/sign-up';
   static const forgotPassword = '/forgot-password';
   static const resetPassword = '/reset-password';
+  static const createTenant = '/create-store';
   static const home = '/home';
   static const orderManagement = '/orders';
   static const orderFilter = '/orders/filter';

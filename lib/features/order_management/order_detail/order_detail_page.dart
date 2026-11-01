@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -9,9 +10,9 @@ import '../order_management_state.dart';
 import 'order_detail_cubit.dart';
 import 'order_detail_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _blueLight = Color(0xFFEAF3FF);
-const _background = Color(0xFFF6F8FC);
+const _blue = AppColors.brand;
+const _blueLight = AppColors.brandLight;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF13213A);
 const _textSecondary = Color(0xFF7E8AA0);
 const _border = Color(0xFFE2E8F0);
@@ -179,7 +180,7 @@ class _OrderStatusCard extends StatelessWidget {
             height: 38,
             decoration: BoxDecoration(
               color: const Color(0xFFFFECEC),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: const Icon(
               Icons.shopping_bag_outlined,
@@ -315,7 +316,7 @@ class _ProductsCard extends StatelessWidget {
                   height: 52,
                   decoration: BoxDecoration(
                     color: _background,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
                     Icons.checkroom_rounded,
@@ -570,7 +571,7 @@ class _UpdateButton extends StatelessWidget {
             backgroundColor: _blue,
             disabledBackgroundColor: _green,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
             ),
           ),
           child: Text(

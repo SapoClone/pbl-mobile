@@ -11,12 +11,7 @@ class LoginPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppPlatformScaffold(
-      body: Center(
-        child: Text(
-          'LOGIN',
-          style: context.regularSize14WhiteText,
-        ),
-      ),
+      body: Center(child: Text('LOGIN', style: context.regularSize14WhiteText)),
     );
   }
 }

@@ -6,6 +6,7 @@ import '../features/authentication/forgot_password/forgot_password_page.dart';
 import '../features/authentication/reset_password/reset_password_page.dart';
 import '../features/authentication/sign_in/sign_in_page.dart';
 import '../features/authentication/sign_up/sign_up_page.dart';
+import '../features/tenant/create_tenant/create_tenant_page.dart';
 import '../features/home/home_page.dart';
 import '../features/customer_management/customer_detail/customer_detail_page.dart';
 import '../features/customer_management/customer_management_page.dart';
@@ -67,6 +68,12 @@ final goRouterProvider = Provider((ref) {
         pageBuilder: (context, state) => CupertinoPage(
           child: ResetPasswordPage(email: state.extra as String? ?? ''),
         ),
+      ),
+      GoRoute(
+        name: AppRouteName.createTenant,
+        path: AppRoutePath.createTenant,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: CreateTenantPage()),
       ),
       GoRoute(
         name: AppRouteName.home,

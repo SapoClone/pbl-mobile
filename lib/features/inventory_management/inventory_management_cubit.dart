@@ -1,10 +1,17 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/api/api_parsing.dart';
+import '../../core/api/api_service.dart';
 import 'inventory_management_state.dart';
 
 class InventoryManagementCubit extends Cubit<InventoryManagementState> {
-  InventoryManagementCubit({String initialWarehouse = 'All warehouses'})
-    : super(InventoryManagementState(selectedWarehouse: initialWarehouse));
+  InventoryManagementCubit({
+    String initialWarehouse = 'All warehouses',
+    ApiService? apiService,
+  }) : _apiService = apiService,
+       super(InventoryManagementState(selectedWarehouse: initialWarehouse));
+
+  final ApiService? _apiService;
 
   Future<void> loadInventory() async {
     emit(
@@ -13,6 +20,67 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
         clearError: true,
       ),
     );
+
+    if (_apiService != null) {
+      try {
+        final responses = await Future.wait([
+          _apiService.getStockLevels(),
+          _apiService.getStockSummary(),
+        ]);
+        final summary = responses[1];
+        final items = apiItems(responses[0])
+            .map((raw) {
+              final variantId = apiString(raw, ['id', 'variantId', 'skuId']);
+              final branchId = apiString(raw, ['branchId', 'warehouseId']);
+              return InventoryItem(
+                productId: branchId.isEmpty
+                    ? variantId
+                    : '$variantId:$branchId',
+                name: apiString(raw, ['name', 'productName']),
+                sku: apiString(raw, ['sku', 'skuCode']),
+                warehouse: apiString(raw, [
+                  'branchName',
+                  'warehouseName',
+                  'branchId',
+                ]),
+                quantity: apiNumber(raw, ['available', 'onHand']).toInt(),
+                minimumStock: apiNumber(raw, [
+                  'minQuantity',
+                  'minimumStock',
+                ]).toInt(),
+                costPrice: apiNumber(raw, [
+                  'averageCost',
+                  'costPrice',
+                  'unitCost',
+                ]).toInt(),
+              );
+            })
+            .toList(growable: false);
+        emit(
+          state.copyWith(
+            status: InventoryManagementStatus.success,
+            items: items,
+            reportedSkuCount: apiNumber(summary, ['skuCount']).toInt(),
+            reportedLowStockCount: apiNumber(summary, [
+              'belowMinCount',
+              'lowStockCount',
+            ]).toInt(),
+            reportedOutOfStockCount: apiNumber(summary, [
+              'outOfStockCount',
+            ]).toInt(),
+            reportedTotalValue: apiNumber(summary, ['stockValue']).toInt(),
+          ),
+        );
+      } catch (error) {
+        emit(
+          state.copyWith(
+            status: InventoryManagementStatus.failure,
+            errorMessage: apiError(error),
+          ),
+        );
+      }
+      return;
+    }
 
     // TODO: Replace mock data with InventoryRepository.
     await Future<void>.delayed(const Duration(milliseconds: 350));
@@ -34,7 +102,7 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
             productId: 'P001-HC',
             name: 'Basic cotton T-shirt',
             sku: 'TS-BASIC-WH-M',
-            warehouse: 'Hải Châu',
+            warehouse: 'Downtown',
             quantity: 42,
             minimumStock: 10,
             costPrice: 95000,
@@ -43,7 +111,7 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
             productId: 'P002-HC',
             name: 'Straight fit jeans',
             sku: 'JN-ST-BL-30',
-            warehouse: 'Hải Châu',
+            warehouse: 'Downtown',
             quantity: 7,
             minimumStock: 10,
             costPrice: 265000,
@@ -52,7 +120,7 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
             productId: 'P003-HC',
             name: 'Floral midi dress',
             sku: 'DR-MIDI-FL-S',
-            warehouse: 'Hải Châu',
+            warehouse: 'Downtown',
             quantity: 0,
             minimumStock: 5,
             costPrice: 310000,
@@ -61,7 +129,7 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
             productId: 'P004-TK',
             name: 'Oxford long-sleeve shirt',
             sku: 'SH-OXF-NV-L',
-            warehouse: 'Thanh Khê',
+            warehouse: 'Westside',
             quantity: 18,
             minimumStock: 8,
             costPrice: 220000,
@@ -70,7 +138,7 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
             productId: 'P005-ST',
             name: 'Canvas tote bag',
             sku: 'BG-TOTE-BG',
-            warehouse: 'Sơn Trà',
+            warehouse: 'Riverside',
             quantity: 5,
             minimumStock: 8,
             costPrice: 72000,

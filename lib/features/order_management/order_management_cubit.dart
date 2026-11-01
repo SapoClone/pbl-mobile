@@ -1,15 +1,72 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/api/api_parsing.dart';
+import '../../core/api/api_service.dart';
 import 'order_management_state.dart';
 
 class OrderManagementCubit extends Cubit<OrderManagementState> {
-  OrderManagementCubit({String? fixedBranch})
-    : super(OrderManagementState(fixedBranch: fixedBranch));
+  OrderManagementCubit({String? fixedBranch, ApiService? apiService})
+    : _apiService = apiService,
+      super(OrderManagementState(fixedBranch: fixedBranch));
+
+  final ApiService? _apiService;
 
   Future<void> loadOrders() async {
     emit(
       state.copyWith(status: OrderManagementStatus.loading, clearError: true),
     );
+
+    if (_apiService != null) {
+      try {
+        final responses = await Future.wait([
+          _apiService.getOrders(),
+          _apiService.getDashboardTopProducts(limit: 3),
+          _apiService.getStockSummary(),
+        ]);
+        final orders = apiItems(responses[0])
+            .map((raw) {
+              return OrderSummary(
+                code: apiString(raw, ['code', 'id']),
+                channel: apiString(raw, [
+                  'channelName',
+                  'channel',
+                  'paymentMethod',
+                ], 'POS'),
+                amount: apiNumber(raw, ['totalAmount', 'grandTotal']).toInt(),
+                status: _orderStatus(apiString(raw, ['status'])),
+                branch: apiString(raw, ['branchName', 'branchId']),
+              );
+            })
+            .toList(growable: false);
+        final products = apiItems(responses[1])
+            .map((raw) {
+              return TopSellingProduct(
+                name: apiString(raw, ['name', 'productName', 'skuName']),
+                quantity: apiNumber(raw, ['unitsSold', 'quantity']).toInt(),
+              );
+            })
+            .toList(growable: false);
+        emit(
+          state.copyWith(
+            status: OrderManagementStatus.success,
+            orders: orders,
+            topSellingProducts: products,
+            lowStockCount: apiNumber(responses[2], [
+              'belowMinCount',
+              'lowStockCount',
+            ]).toInt(),
+          ),
+        );
+      } catch (error) {
+        emit(
+          state.copyWith(
+            status: OrderManagementStatus.failure,
+            errorMessage: apiError(error),
+          ),
+        );
+      }
+      return;
+    }
 
     // TODO: Replace fake data with data from OrderRepository.
     await Future<void>.delayed(const Duration(milliseconds: 400));
@@ -23,28 +80,28 @@ class OrderManagementCubit extends Cubit<OrderManagementState> {
             channel: 'Shopee',
             amount: 350000,
             status: OrderStatus.pending,
-            branch: 'Hải Châu',
+            branch: 'Downtown',
           ),
           OrderSummary(
             code: '#OD20260800',
             channel: 'POS',
             amount: 520000,
             status: OrderStatus.completed,
-            branch: 'Hải Châu',
+            branch: 'Downtown',
           ),
           OrderSummary(
             code: '#OD20260899',
             channel: 'Website',
             amount: 780000,
             status: OrderStatus.shipping,
-            branch: 'Thanh Khê',
+            branch: 'Westside',
           ),
           OrderSummary(
             code: '#OD20260898',
             channel: 'Lazada',
             amount: 1200000,
             status: OrderStatus.cancelled,
-            branch: 'Sơn Trà',
+            branch: 'Riverside',
           ),
         ],
         topSellingProducts: const [
@@ -55,6 +112,15 @@ class OrderManagementCubit extends Cubit<OrderManagementState> {
         lowStockCount: 8,
       ),
     );
+  }
+
+  OrderStatus _orderStatus(String raw) {
+    return switch (raw.toUpperCase()) {
+      'COMPLETED' || 'FULFILLED' => OrderStatus.completed,
+      'SHIPPING' || 'SHIPPED' || 'PACKED' => OrderStatus.shipping,
+      'CANCELLED' || 'CANCELED' => OrderStatus.cancelled,
+      _ => OrderStatus.pending,
+    };
   }
 
   void filterChanged(OrderFilter filter) {

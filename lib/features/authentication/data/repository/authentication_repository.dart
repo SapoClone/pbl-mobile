@@ -2,11 +2,16 @@ import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/api/api_service.dart';
+import '../../../../core/api/api_parsing.dart';
 import '../../../../core/api/body/authentication/register/register_body.dart';
 import '../../../../core/api/body/authentication/sign_in/sign_in_body.dart';
+import '../../../../core/api/body/tenant/create_tenant_body.dart';
 import '../../../../core/api/response/authentication/sign_in/sign_in_response.dart';
 import '../../../../core/data/base/result.dart';
 import '../../../../core/storage/storage_repository.dart';
+
+// Keep this disabled so authentication and tenant creation use the backend API.
+const _useLocalAuthentication = false;
 
 enum LocalUserRole { storeOwner, branchManager }
 
@@ -24,8 +29,8 @@ class LocalAccount {
   final String branch;
 
   String get roleLabel => switch (role) {
-    LocalUserRole.storeOwner => 'Chủ cửa hàng',
-    LocalUserRole.branchManager => 'Quản lý chi nhánh',
+    LocalUserRole.storeOwner => 'Store owner',
+    LocalUserRole.branchManager => 'Branch manager',
   };
 
   LocalAccount copyWith({String? branch}) => LocalAccount(
@@ -52,6 +57,7 @@ abstract class AuthenticationRepository {
 
   Future<Result<SignInResponse>> signIn({required SignInBody body});
   Future<Result<void>> register({required RegisterBody body});
+  Future<Result<void>> createTenant({required CreateTenantBody body});
   Future<Result<void>> loadProfile();
   Future<Result<void>> logout();
   void changeActiveBranch(String branch);
@@ -90,6 +96,34 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
 
   @override
   Future<Result<SignInResponse>> signIn({required SignInBody body}) async {
+    if (_useLocalAuthentication) {
+      final login = body.email.trim().toLowerCase();
+      final email = switch (login) {
+        'test1' => 'test1@gmail.com',
+        'test2' => 'test2@gmail.com',
+        _ => login,
+      };
+
+      if (body.password != '123456' ||
+          (email != 'test1@gmail.com' && email != 'test2@gmail.com')) {
+        return Result.failed(
+          UseCaseException(Exception('Invalid local credentials')),
+        );
+      }
+
+      _setLocalProfile(email);
+      return Result.success(
+        SignInResponse(
+          userId: email == 'test1@gmail.com' ? 'local-owner' : 'local-manager',
+          accessToken: 'local-access-token',
+          refreshToken: 'local-refresh-token',
+          tokenExpires: 0,
+          tenantId: 'local-store',
+          tenants: const [],
+        ),
+      );
+    }
+
     try {
       var response = await _apiService.signIn(body: body);
       await _storeTokens(response);
@@ -136,23 +170,54 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
               .map(
                 (item) => BranchInfo(
                   id: item['id']?.toString() ?? '',
-                  name: item['name']?.toString() ?? '',
+                  name: normalizeApiText(item['name']?.toString() ?? ''),
                 ),
               )
               .where((item) => item.id.isNotEmpty && item.name.isNotEmpty)
               .toList(growable: false)
         : const [];
-    _storeName = tenant['name']?.toString() ?? '';
+    _storeName = normalizeApiText(tenant['name']?.toString() ?? '');
     _currentAccount = LocalAccount(
       email: account['email']?.toString() ?? '',
-      name: account['name']?.toString() ?? '',
+      name: normalizeApiText(account['name']?.toString() ?? ''),
       role: LocalUserRole.storeOwner,
       branch: _branches.isEmpty ? '' : _branches.first.name,
     );
   }
 
+  void _setLocalProfile(String email) {
+    if (email == 'test1@gmail.com') {
+      _storeName = 'SapoClone Store';
+      _branches = const [
+        BranchInfo(id: 'local-hai-chau', name: 'Downtown'),
+        BranchInfo(id: 'local-thanh-khe', name: 'Westside'),
+        BranchInfo(id: 'local-son-tra', name: 'Riverside'),
+      ];
+      _currentAccount = const LocalAccount(
+        email: 'test1@gmail.com',
+        name: 'Alex Morgan',
+        role: LocalUserRole.storeOwner,
+        branch: 'Downtown',
+      );
+      return;
+    }
+
+    _storeName = 'SapoClone Store';
+    _branches = const [BranchInfo(id: 'local-hai-chau', name: 'Downtown')];
+    _currentAccount = const LocalAccount(
+      email: 'test2@gmail.com',
+      name: 'Emma Wilson',
+      role: LocalUserRole.branchManager,
+      branch: 'Downtown',
+    );
+  }
+
   @override
   Future<Result<void>> loadProfile() async {
+    if (_useLocalAuthentication) {
+      return Result<void>.success(null);
+    }
+
     try {
       await _hydrateProfile();
       return Result<void>.success(null);
@@ -163,6 +228,10 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
 
   @override
   Future<Result<void>> register({required RegisterBody body}) async {
+    if (_useLocalAuthentication) {
+      return Result<void>.success(null);
+    }
+
     try {
       await _apiService.register(body: body);
       return Result<void>.success(null);
@@ -172,7 +241,44 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
   }
 
   @override
+  Future<Result<void>> createTenant({required CreateTenantBody body}) async {
+    if (_useLocalAuthentication) {
+      _storeName = body.name;
+      _branches = const [
+        BranchInfo(id: 'local-main-branch', name: 'Main branch'),
+      ];
+      final account = _currentAccount;
+      if (account != null) {
+        _currentAccount = account.copyWith(branch: _branches.first.name);
+      }
+      return Result<void>.success(null);
+    }
+
+    try {
+      final response = await _apiService.createTenant(body: body);
+      final rawAuth = response['auth'];
+      if (rawAuth is! Map) {
+        throw const FormatException('Create tenant response has no auth data.');
+      }
+      final auth = SignInResponse.fromJson(Map<String, dynamic>.from(rawAuth));
+      await _storeTokens(auth);
+      await _hydrateProfile();
+      return Result<void>.success(null);
+    } catch (e) {
+      return Result<void>.failed(UseCaseException(e));
+    }
+  }
+
+  @override
   Future<Result<void>> logout() async {
+    if (_useLocalAuthentication) {
+      _currentAccount = null;
+      _storeName = '';
+      _branches = const [];
+      await _storageRepository.clearAllStorage();
+      return Result<void>.success(null);
+    }
+
     try {
       await _apiService.logout();
       return Result<void>.success(null);
