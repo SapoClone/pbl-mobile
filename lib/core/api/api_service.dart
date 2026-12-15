@@ -54,6 +54,20 @@ abstract class ApiService {
     @Query('limit') int limit = 100,
   });
 
+  @GET(ApiEndpoints.variants)
+  Future<Map<String, dynamic>> getProductVariants({
+    @Query('page') int page = 1,
+    @Query('limit') int limit = 100,
+    @Query('q') String? query,
+    @Query('status') String? status,
+  });
+
+  @GET('${ApiEndpoints.products}/{id}')
+  Future<Map<String, dynamic>> getProduct(@Path('id') String id);
+
+  @GET('${ApiEndpoints.productAttributes}/{id}/attributes')
+  Future<Map<String, dynamic>> getProductAttributes(@Path('id') String id);
+
   @GET(ApiEndpoints.stockLevels)
   Future<Map<String, dynamic>> getStockLevels({
     @Query('page') int page = 1,
@@ -113,6 +127,14 @@ abstract class ApiService {
   Future<Map<String, dynamic>> getDashboardRevenueTrend({
     @Query('from') String? from,
     @Query('to') String? to,
+    @Query('granularity') String? granularity,
+    @Query('branchId') String? branchId,
+  });
+
+  @GET(ApiEndpoints.hourlySalesSummary)
+  Future<Map<String, dynamic>> getHourlySalesSummary({
+    @Query('date') required String date,
+    @Query('compareDate') String? compareDate,
     @Query('branchId') String? branchId,
   });
 

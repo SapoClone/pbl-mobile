@@ -19,7 +19,7 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
     if (_apiService != null) {
       try {
         final responses = await Future.wait([
-          _apiService.getProducts(),
+          _apiService.getProductVariants(),
           _apiService.getStockLevels(),
         ]);
         final stockBySku = <String, int>{};
@@ -29,24 +29,17 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
               (stockBySku[sku] ?? 0) +
               apiNumber(row, ['available', 'onHand']).toInt();
         }
-        final products = <ProductItem>[];
-        for (final raw in apiItems(responses[0])) {
-          final variants = raw['variants'] is List
-              ? (raw['variants'] as List).whereType<Map>()
-              : const <Map>[];
-          if (variants.isEmpty) {
-            products.add(_productFromApi(raw, stockBySku));
-          } else {
-            for (final variant in variants) {
-              products.add(
-                _productFromApi({
-                  ...raw,
-                  ...Map<String, dynamic>.from(variant),
-                }, stockBySku),
-              );
-            }
-          }
+        final productVariantRows = [...apiItems(responses[0])];
+        final pagination = apiMap(responses[0]['pagination']);
+        final totalPages = apiNumber(pagination, ['totalPages'], 1).toInt();
+        for (var page = 2; page <= totalPages; page++) {
+          productVariantRows.addAll(
+            apiItems(await _apiService.getProductVariants(page: page)),
+          );
         }
+        final products = productVariantRows
+            .map((row) => _productFromApi(row, stockBySku))
+            .toList(growable: false);
         emit(
           state.copyWith(
             status: ProductManagementStatus.success,
@@ -153,10 +146,17 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
     final sku = apiString(raw, ['skuCode', 'sku']);
     final status = apiString(raw, ['status'], 'ACTIVE').toUpperCase();
     return ProductItem(
-      id: apiString(raw, ['id', 'productId']),
+      id: apiString(raw, ['productId', 'id']),
+      productId: apiString(raw, ['productId', 'id']),
+      variantId: apiString(raw, ['variantId', 'id']),
       name: apiString(raw, ['name']),
       sku: sku,
-      category: apiString(raw, ['categoryName', 'category'], 'Uncategorized'),
+      category: apiString(
+        apiMap(raw['category']),
+        ['name'],
+        apiString(raw, ['categoryName', 'category'], 'Uncategorized'),
+      ),
+      variantLabel: apiString(raw, ['label']),
       price: apiNumber(raw, ['basePrice', 'price']).toInt(),
       stock: stockBySku[sku] ?? apiNumber(raw, ['stock', 'available']).toInt(),
       isActive: status == 'ACTIVE',

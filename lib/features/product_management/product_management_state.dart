@@ -16,6 +16,11 @@ class ProductItem extends Equatable {
     required this.category,
     required this.price,
     required this.stock,
+    this.productId,
+    this.variantId,
+    this.variantLabel = '',
+    this.variations = const [],
+    this.attributeOptions = const [],
     this.isActive = true,
     this.barcode = '',
     this.costPrice = 0,
@@ -31,6 +36,11 @@ class ProductItem extends Equatable {
   final String category;
   final int price;
   final int stock;
+  final String? productId;
+  final String? variantId;
+  final String variantLabel;
+  final List<ProductVariation> variations;
+  final List<ProductAttributeOption> attributeOptions;
   final bool isActive;
   final String barcode;
   final int costPrice;
@@ -46,6 +56,11 @@ class ProductItem extends Equatable {
     String? category,
     int? price,
     int? stock,
+    String? productId,
+    String? variantId,
+    String? variantLabel,
+    List<ProductVariation>? variations,
+    List<ProductAttributeOption>? attributeOptions,
     bool? isActive,
     String? barcode,
     int? costPrice,
@@ -61,6 +76,11 @@ class ProductItem extends Equatable {
       category: category ?? this.category,
       price: price ?? this.price,
       stock: stock ?? this.stock,
+      productId: productId ?? this.productId,
+      variantId: variantId ?? this.variantId,
+      variantLabel: variantLabel ?? this.variantLabel,
+      variations: variations ?? this.variations,
+      attributeOptions: attributeOptions ?? this.attributeOptions,
       isActive: isActive ?? this.isActive,
       barcode: barcode ?? this.barcode,
       costPrice: costPrice ?? this.costPrice,
@@ -72,13 +92,18 @@ class ProductItem extends Equatable {
   }
 
   @override
-  List<Object> get props => [
+  List<Object?> get props => [
     id,
     name,
     sku,
     category,
     price,
     stock,
+    productId,
+    variantId,
+    variantLabel,
+    variations,
+    attributeOptions,
     isActive,
     barcode,
     costPrice,
@@ -87,6 +112,64 @@ class ProductItem extends Equatable {
     branchStocks,
     salesChannels,
   ];
+}
+
+class ProductVariation extends Equatable {
+  const ProductVariation({
+    required this.id,
+    required this.sku,
+    required this.price,
+    required this.status,
+    this.barcode = '',
+    this.version = 1,
+    this.attributes = const {},
+  });
+
+  final String id;
+  final String sku;
+  final int price;
+  final String status;
+  final String barcode;
+  final int version;
+  final Map<String, String> attributes;
+
+  String get label => attributes.values.join(' / ');
+
+  @override
+  List<Object?> get props => [
+    id,
+    sku,
+    price,
+    status,
+    barcode,
+    version,
+    attributes,
+  ];
+}
+
+class ProductAttributeOption extends Equatable {
+  const ProductAttributeOption({
+    required this.id,
+    required this.name,
+    this.values = const [],
+  });
+
+  final String id;
+  final String name;
+  final List<ProductAttributeValue> values;
+
+  @override
+  List<Object?> get props => [id, name, values];
+}
+
+class ProductAttributeValue extends Equatable {
+  const ProductAttributeValue({required this.id, required this.value});
+
+  final String id;
+  final String value;
+
+  @override
+  List<Object?> get props => [id, value];
 }
 
 class ProductManagementState extends Equatable {

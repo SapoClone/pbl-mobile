@@ -53,7 +53,7 @@ class _ProductManagementView extends StatelessWidget {
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
-            title: const Column(
+            title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -67,7 +67,7 @@ class _ProductManagementView extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '256 products',
+                  '${state.products.map((product) => product.productId ?? product.id).toSet().length} products',
                   style: TextStyle(
                     fontFamily: _fontFamily,
                     color: _textSecondary,
@@ -80,7 +80,16 @@ class _ProductManagementView extends StatelessWidget {
             actions: [
               IconButton(
                 tooltip: 'Scan product code',
-                onPressed: () => context.pushNamed(AppRouteName.productScan),
+                onPressed: () async {
+                  final barcode = await context.pushNamed<String>(
+                    AppRouteName.productScan,
+                  );
+                  if (barcode != null && context.mounted) {
+                    context.read<ProductManagementCubit>().searchChanged(
+                      barcode,
+                    );
+                  }
+                },
                 icon: const Icon(Icons.qr_code_scanner_rounded, color: _blue),
               ),
               const SizedBox(width: 4),
@@ -206,7 +215,9 @@ class _ProductTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      product.sku,
+                      product.variantLabel.isEmpty
+                          ? product.sku
+                          : '${product.variantLabel} · ${product.sku}',
                       style: const TextStyle(
                         fontFamily: _fontFamily,
                         color: _textSecondary,

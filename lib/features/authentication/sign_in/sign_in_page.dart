@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -47,190 +48,206 @@ class _SignInView extends StatelessWidget {
           );
         }
       },
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        resizeToAvoidBottomInset: true,
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final horizontalPadding = (constraints.maxWidth * 0.07).clamp(
-                20.0,
-                32.0,
-              );
-              final topSpacing = (constraints.maxHeight * 0.13).clamp(
-                64.0,
-                112.0,
-              );
-              final sectionSpacing = (constraints.maxHeight * 0.045).clamp(
-                28.0,
-                42.0,
-              );
-              final logoSize = (constraints.maxWidth * 0.18).clamp(64.0, 78.0);
-              final fieldHeight = (constraints.maxWidth * 0.145).clamp(
-                54.0,
-                62.0,
-              );
-              return SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  0,
-                  horizontalPadding,
-                  24,
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight - 32,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarBrightness: Brightness.light,
+          statusBarIconBrightness: Brightness.dark,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarIconBrightness: Brightness.dark,
+          systemNavigationBarContrastEnforced: false,
+        ),
+        child: Scaffold(
+          backgroundColor: Colors.white,
+          resizeToAvoidBottomInset: true,
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final horizontalPadding = (constraints.maxWidth * 0.07).clamp(
+                  20.0,
+                  32.0,
+                );
+                final topSpacing = (constraints.maxHeight * 0.13).clamp(
+                  64.0,
+                  112.0,
+                );
+                final sectionSpacing = (constraints.maxHeight * 0.045).clamp(
+                  28.0,
+                  42.0,
+                );
+                final logoSize = (constraints.maxWidth * 0.18).clamp(
+                  64.0,
+                  78.0,
+                );
+                final fieldHeight = (constraints.maxWidth * 0.145).clamp(
+                  54.0,
+                  62.0,
+                );
+                return SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    0,
+                    horizontalPadding,
+                    24,
                   ),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
-                      child: BlocBuilder<SignInCubit, SignInState>(
-                        builder: (context, state) {
-                          final cubit = context.read<SignInCubit>();
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SizedBox(height: topSpacing),
-                              _SapoCloneLogo(size: logoSize),
-                              SizedBox(height: sectionSpacing),
-                              const Text(
-                                'Sign in',
-                                style: TextStyle(
-                                  fontFamily: _fontFamily,
-                                  color: _textPrimary,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              const Text(
-                                'Welcome back',
-                                style: TextStyle(
-                                  fontFamily: _fontFamily,
-                                  color: _textSecondary,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              const SizedBox(height: 28),
-                              SizedBox(
-                                height: fieldHeight,
-                                child: TextField(
-                                  style: const TextStyle(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight - 32,
+                    ),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: BlocBuilder<SignInCubit, SignInState>(
+                          builder: (context, state) {
+                            final cubit = context.read<SignInCubit>();
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                SizedBox(height: topSpacing),
+                                _SapoCloneLogo(size: logoSize),
+                                SizedBox(height: sectionSpacing),
+                                const Text(
+                                  'Sign in',
+                                  style: TextStyle(
                                     fontFamily: _fontFamily,
                                     color: _textPrimary,
-                                    fontSize: 15,
-                                  ),
-                                  keyboardType: TextInputType.emailAddress,
-                                  textInputAction: TextInputAction.next,
-                                  autofillHints: const [AutofillHints.email],
-                                  onChanged: cubit.emailChanged,
-                                  decoration: _inputDecoration(
-                                    hint: 'Email or phone number',
-                                    icon: Icons.email_outlined,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 16),
-                              SizedBox(
-                                height: fieldHeight,
-                                child: TextField(
-                                  style: const TextStyle(
+                                const SizedBox(height: 8),
+                                const Text(
+                                  'Welcome back',
+                                  style: TextStyle(
                                     fontFamily: _fontFamily,
-                                    color: _textPrimary,
-                                    fontSize: 15,
-                                  ),
-                                  obscureText: state.obscurePassword,
-                                  textInputAction: TextInputAction.done,
-                                  autofillHints: const [AutofillHints.password],
-                                  onChanged: cubit.passwordChanged,
-                                  onSubmitted: (_) => cubit.submit(),
-                                  decoration:
-                                      _inputDecoration(
-                                        hint: 'Password',
-                                        icon: Icons.lock_outline,
-                                      ).copyWith(
-                                        suffixIcon: IconButton(
-                                          tooltip: state.obscurePassword
-                                              ? 'Show password'
-                                              : 'Hide password',
-                                          onPressed:
-                                              cubit.togglePasswordVisibility,
-                                          icon: Icon(
-                                            state.obscurePassword
-                                                ? Icons.visibility_outlined
-                                                : Icons.visibility_off_outlined,
-                                            size: 22,
-                                            color: _textSecondary,
-                                          ),
-                                        ),
-                                      ),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              _SignInOptions(
-                                rememberMe: state.rememberMe,
-                                onRememberChanged: cubit.rememberMeChanged,
-                                onForgotPassword: () => context.pushNamed(
-                                  AppRouteName.forgotPassword,
-                                ),
-                              ),
-                              if (state.errorMessage != null) ...[
-                                const SizedBox(height: 12),
-                                Text(
-                                  state.errorMessage!,
-                                  style: const TextStyle(
-                                    fontFamily: _fontFamily,
-                                    color: Colors.redAccent,
-                                    fontSize: 13,
+                                    color: _textSecondary,
+                                    fontSize: 14,
                                   ),
                                 ),
-                              ],
-                              const SizedBox(height: 24),
-                              _GradientButton(
-                                label: 'Sign in',
-                                isLoading:
-                                    state.status == SignInStatus.submitting,
-                                onPressed: cubit.submit,
-                              ),
-                              const SizedBox(height: 34),
-                              Wrap(
-                                alignment: WrapAlignment.center,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  const Text(
-                                    "Don't have an account?",
-                                    style: TextStyle(
+                                const SizedBox(height: 28),
+                                SizedBox(
+                                  height: fieldHeight,
+                                  child: TextField(
+                                    style: const TextStyle(
                                       fontFamily: _fontFamily,
-                                      color: _textSecondary,
-                                      fontSize: 14,
+                                      color: _textPrimary,
+                                      fontSize: 15,
+                                    ),
+                                    keyboardType: TextInputType.emailAddress,
+                                    textInputAction: TextInputAction.next,
+                                    autofillHints: const [AutofillHints.email],
+                                    onChanged: cubit.emailChanged,
+                                    decoration: _inputDecoration(
+                                      hint: 'Email or phone number',
+                                      icon: Icons.email_outlined,
                                     ),
                                   ),
-                                  TextButton(
-                                    onPressed: () =>
-                                        context.goNamed(AppRouteName.signUp),
-                                    child: const Text(
-                                      'Sign up',
-                                      style: TextStyle(
-                                        fontFamily: _fontFamily,
-                                        color: _brandBlue,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                ),
+                                const SizedBox(height: 16),
+                                SizedBox(
+                                  height: fieldHeight,
+                                  child: TextField(
+                                    style: const TextStyle(
+                                      fontFamily: _fontFamily,
+                                      color: _textPrimary,
+                                      fontSize: 15,
+                                    ),
+                                    obscureText: state.obscurePassword,
+                                    textInputAction: TextInputAction.done,
+                                    autofillHints: const [
+                                      AutofillHints.password,
+                                    ],
+                                    onChanged: cubit.passwordChanged,
+                                    onSubmitted: (_) => cubit.submit(),
+                                    decoration:
+                                        _inputDecoration(
+                                          hint: 'Password',
+                                          icon: Icons.lock_outline,
+                                        ).copyWith(
+                                          suffixIcon: IconButton(
+                                            tooltip: state.obscurePassword
+                                                ? 'Show password'
+                                                : 'Hide password',
+                                            onPressed:
+                                                cubit.togglePasswordVisibility,
+                                            icon: Icon(
+                                              state.obscurePassword
+                                                  ? Icons.visibility_outlined
+                                                  : Icons
+                                                        .visibility_off_outlined,
+                                              size: 22,
+                                              color: _textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                _SignInOptions(
+                                  rememberMe: state.rememberMe,
+                                  onRememberChanged: cubit.rememberMeChanged,
+                                  onForgotPassword: () => context.pushNamed(
+                                    AppRouteName.forgotPassword,
+                                  ),
+                                ),
+                                if (state.errorMessage != null) ...[
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    state.errorMessage!,
+                                    style: const TextStyle(
+                                      fontFamily: _fontFamily,
+                                      color: Colors.redAccent,
+                                      fontSize: 13,
                                     ),
                                   ),
                                 ],
-                              ),
-                            ],
-                          );
-                        },
+                                const SizedBox(height: 24),
+                                _GradientButton(
+                                  label: 'Sign in',
+                                  isLoading:
+                                      state.status == SignInStatus.submitting,
+                                  onPressed: cubit.submit,
+                                ),
+                                const SizedBox(height: 34),
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    const Text(
+                                      "Don't have an account?",
+                                      style: TextStyle(
+                                        fontFamily: _fontFamily,
+                                        color: _textSecondary,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () =>
+                                          context.goNamed(AppRouteName.signUp),
+                                      child: const Text(
+                                        'Sign up',
+                                        style: TextStyle(
+                                          fontFamily: _fontFamily,
+                                          color: _brandBlue,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),

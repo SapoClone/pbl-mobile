@@ -2,6 +2,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../common/resources/app_config.dart';
+import '../features/onboarding/onboarding_1_page.dart';
+import '../features/onboarding/onboarding_2_page.dart';
+import '../features/onboarding/onboarding_3_page.dart';
 import '../features/authentication/forgot_password/forgot_password_page.dart';
 import '../features/authentication/reset_password/reset_password_page.dart';
 import '../features/authentication/sign_in/sign_in_page.dart';
@@ -42,8 +46,28 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
 final goRouterProvider = Provider((ref) {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: AppRoutePath.signIn,
+    initialLocation: AppConfiguration.hasCompletedOnboarding
+        ? AppRoutePath.signIn
+        : AppRoutePath.onboarding,
     routes: [
+      GoRoute(
+        name: AppRouteName.onboarding,
+        path: AppRoutePath.onboarding,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: Onboarding1Page()),
+      ),
+      GoRoute(
+        name: AppRouteName.onboarding2,
+        path: AppRoutePath.onboarding2,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: Onboarding2Page()),
+      ),
+      GoRoute(
+        name: AppRouteName.onboarding3,
+        path: AppRoutePath.onboarding3,
+        pageBuilder: (context, state) =>
+            const CupertinoPage(child: Onboarding3Page()),
+      ),
       GoRoute(
         name: AppRouteName.signIn,
         path: AppRoutePath.signIn,

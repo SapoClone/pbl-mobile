@@ -11,6 +11,8 @@ abstract final class ApiEndpoints {
   static const branches = '$_platformV1/branches';
 
   static const products = '/catalog/api/v1/products';
+  static const variants = '/catalog/api/v1/variants';
+  static const productAttributes = '/catalog/api/v1/products';
   static const productSummary = '/catalog/api/v1/products/summary';
   static const stockLevels = '/inventory/api/v1/stock-levels';
   static const stockSummary = '/inventory/api/v1/stock/summary';
@@ -23,6 +25,7 @@ abstract final class ApiEndpoints {
   static const dashboardOverview = '/insight/api/v1/insight/dashboard/overview';
   static const dashboardRevenueTrend =
       '/insight/api/v1/insight/dashboard/revenue-trend';
+  static const hourlySalesSummary = '/insight/api/v1/sales-summary/hourly';
   static const dashboardTopProducts =
       '/insight/api/v1/insight/dashboard/top-products';
   static const dashboardChannelBreakdown =

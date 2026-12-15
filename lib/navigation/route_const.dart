@@ -1,4 +1,7 @@
 abstract class AppRouteName {
+  static const onboarding = 'onboarding';
+  static const onboarding2 = 'onboarding-2';
+  static const onboarding3 = 'onboarding-3';
   static const signIn = 'sign-in';
   static const signUp = 'sign-up';
   static const forgotPassword = 'forgot-password';
@@ -30,6 +33,9 @@ abstract class AppRouteName {
 }
 
 abstract class AppRoutePath {
+  static const onboarding = '/onboarding';
+  static const onboarding2 = '/onboarding/2';
+  static const onboarding3 = '/onboarding/3';
   static const signIn = '/';
   static const signUp = '/sign-up';
   static const forgotPassword = '/forgot-password';

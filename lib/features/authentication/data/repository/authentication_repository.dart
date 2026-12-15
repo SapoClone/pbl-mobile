@@ -10,7 +10,7 @@ import '../../../../core/api/response/authentication/sign_in/sign_in_response.da
 import '../../../../core/data/base/result.dart';
 import '../../../../core/storage/storage_repository.dart';
 
-// Keep this disabled so authentication and tenant creation use the backend API.
+// Use the deployed API for authentication.
 const _useLocalAuthentication = false;
 
 enum LocalUserRole { storeOwner, branchManager }

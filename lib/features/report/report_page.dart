@@ -86,7 +86,12 @@ class _ReportView extends StatelessWidget {
               children: [
                 _PeriodSelector(state: state),
                 const SizedBox(height: 14),
-                if (state.status == ReportStatus.loading &&
+                if (state.status == ReportStatus.failure)
+                  _ReportErrorMessage(
+                    message: state.errorMessage,
+                    onRetry: context.read<ReportCubit>().load,
+                  )
+                else if (state.status == ReportStatus.loading &&
                     state.chartValues.isEmpty)
                   const SizedBox(
                     height: 360,
@@ -210,8 +215,7 @@ class ReportDetailPage extends StatelessWidget {
                 ),
               ),
             ),
-            body:
-                state.status == ReportStatus.loading &&
+            body: state.status == ReportStatus.loading &&
                     state.chartValues.isEmpty
                 ? const Center(child: CircularProgressIndicator(color: _blue))
                 : ListView(
@@ -219,12 +223,19 @@ class ReportDetailPage extends StatelessWidget {
                     children: [
                       _PeriodSelector(state: state),
                       const SizedBox(height: 14),
-                      if (type == ReportDetailType.sales)
-                        _SalesReport(state: state),
-                      if (type == ReportDetailType.products)
-                        _ProductReport(products: state.products),
-                      if (type == ReportDetailType.branches)
-                        _BranchReportList(branches: state.branches),
+                      if (state.status == ReportStatus.failure)
+                        _ReportErrorMessage(
+                          message: state.errorMessage,
+                          onRetry: context.read<ReportCubit>().load,
+                        )
+                      else ...[
+                        if (type == ReportDetailType.sales)
+                          _SalesReport(state: state),
+                        if (type == ReportDetailType.products)
+                          _ProductReport(products: state.products),
+                        if (type == ReportDetailType.branches)
+                          _BranchReportList(branches: state.branches),
+                      ],
                     ],
                   ),
           );
@@ -232,6 +243,29 @@ class ReportDetailPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ReportErrorMessage extends StatelessWidget {
+  const _ReportErrorMessage({required this.message, required this.onRetry});
+
+  final String? message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => _Card(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(message ?? 'Could not load report data from the server.'),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh_rounded),
+          label: const Text('Try again'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _PeriodSelector extends StatelessWidget {

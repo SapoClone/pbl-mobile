@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../common/resources/app_theme.dart';
+import '../../../core/api/api_service.dart';
 import '../../../core/di/di.dart';
 import '../../../navigation/route_const.dart';
 import '../../authentication/data/repository/authentication_repository.dart';
@@ -27,7 +28,8 @@ class ProductDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ProductDetailCubit(product),
+      create: (_) =>
+          ProductDetailCubit(product, apiService: getIt<ApiService>())..load(),
       child: const _ProductDetailView(),
     );
   }
@@ -69,9 +71,34 @@ class _ProductDetailView extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.all(14),
             children: [
-              _ProductIdentity(product: product),
+              _ProductIdentity(
+                product: product,
+                variation: state.selectedVariation,
+              ),
               const SizedBox(height: 12),
-              _PriceCard(product: product),
+              _PriceCard(product: product, variation: state.selectedVariation),
+              if (state.variations.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                _VariationsSection(
+                  variations: state.variations,
+                  attributeOptions: state.attributeOptions,
+                  selectedVariationId: state.selectedVariation?.id,
+                  onSelected: context
+                      .read<ProductDetailCubit>()
+                      .variationChanged,
+                ),
+              ],
+              if (state.status == ProductDetailStatus.loading) ...[
+                const SizedBox(height: 12),
+                const LinearProgressIndicator(color: _blue),
+              ],
+              if (state.errorMessage != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  state.errorMessage!,
+                  style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                ),
+              ],
               if (product.colors.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 const Text('Colors:', style: _boldLabel),
@@ -135,9 +162,10 @@ class _ProductDetailView extends StatelessWidget {
 }
 
 class _ProductIdentity extends StatelessWidget {
-  const _ProductIdentity({required this.product});
+  const _ProductIdentity({required this.product, this.variation});
 
   final ProductItem product;
+  final ProductVariation? variation;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +203,10 @@ class _ProductIdentity extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 9),
-                Text('SKU:  ${product.sku}', style: _infoStyle),
+                Text(
+                  'SKU:  ${variation?.sku ?? product.sku}',
+                  style: _infoStyle,
+                ),
                 const SizedBox(height: 6),
                 Text(
                   'Barcode:  ${product.barcode.isEmpty ? '—' : product.barcode}',
@@ -191,9 +222,10 @@ class _ProductIdentity extends StatelessWidget {
 }
 
 class _PriceCard extends StatelessWidget {
-  const _PriceCard({required this.product});
+  const _PriceCard({required this.product, this.variation});
 
   final ProductItem product;
+  final ProductVariation? variation;
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +237,7 @@ class _PriceCard extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'VND ${format.format(product.price)}',
+              'VND ${format.format(variation?.price ?? product.price)}',
               style: const TextStyle(
                 fontFamily: _fontFamily,
                 color: _textPrimary,
@@ -224,6 +256,100 @@ class _PriceCard extends StatelessWidget {
   }
 }
 
+class _VariationsSection extends StatelessWidget {
+  const _VariationsSection({
+    required this.variations,
+    required this.attributeOptions,
+    required this.selectedVariationId,
+    required this.onSelected,
+  });
+
+  final List<ProductVariation> variations;
+  final List<ProductAttributeOption> attributeOptions;
+  final String? selectedVariationId;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final axisNames = attributeOptions
+        .map((attribute) => attribute.name)
+        .join(' · ');
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Variations', style: _boldLabel),
+          if (axisNames.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(axisNames, style: _infoStyle),
+          ],
+          const SizedBox(height: 10),
+          ...variations.map((variation) {
+            final selected = variation.id == selectedVariationId;
+            final details = variation.attributes.entries
+                .map((entry) => '${entry.key}: ${entry.value}')
+                .join('  ·  ');
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 7),
+              child: Material(
+                color: selected ? const Color(0xFFEAF1FF) : Colors.white,
+                borderRadius: BorderRadius.circular(9),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(9),
+                  onTap: () => onSelected(variation.id),
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: selected ? _blue : _border),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                details.isEmpty ? variation.sku : details,
+                                style: const TextStyle(
+                                  fontFamily: _fontFamily,
+                                  color: _textPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (details.isNotEmpty) ...[
+                                const SizedBox(height: 3),
+                                Text(variation.sku, style: _infoStyle),
+                              ],
+                            ],
+                          ),
+                        ),
+                        Text(
+                          NumberFormat.decimalPattern(
+                            'en',
+                          ).format(variation.price),
+                          style: const TextStyle(
+                            color: _textPrimary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
 class _StockCard extends StatelessWidget {
   const _StockCard({required this.product});
 
@@ -232,7 +358,12 @@ class _StockCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = getIt<AuthenticationRepository>();
-    final stocks = auth.canManageMultipleBranches
+    final stocks = product.branchStocks.isEmpty
+        ? <String, int>{
+            auth.canManageMultipleBranches ? 'Available' : auth.activeBranch:
+                product.stock,
+          }
+        : auth.canManageMultipleBranches
         ? product.branchStocks
         : <String, int>{
             auth.activeBranch: product.branchStocks[auth.activeBranch] ?? 0,

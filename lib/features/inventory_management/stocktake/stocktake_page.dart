@@ -128,32 +128,45 @@ class _StocktakeView extends StatelessWidget {
               const SizedBox(height: 18),
               const Text('Scan product code', style: _labelStyle),
               const SizedBox(height: 8),
-              Container(
-                height: 170,
-                decoration: BoxDecoration(
-                  color: AppColors.brandSubtle,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.brandBorder),
-                ),
-                child: const Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.qr_code_scanner_rounded,
-                        size: 48,
-                        color: _blue,
-                      ),
-                      SizedBox(height: 12),
-                      Text(
-                        'Tap to scan a barcode',
-                        style: TextStyle(
-                          color: _textPrimary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () async {
+                  final barcode = await context.pushNamed<String>(
+                    AppRouteName.productScan,
+                  );
+                  if (barcode != null && context.mounted) {
+                    context.read<StocktakeCubit>().barcodeChanged(barcode);
+                  }
+                },
+                child: Container(
+                  height: 170,
+                  decoration: BoxDecoration(
+                    color: AppColors.brandSubtle,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.brandBorder),
+                  ),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.qr_code_scanner_rounded,
+                          size: 48,
+                          color: _blue,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 12),
+                        Text(
+                          state.barcode.isEmpty
+                              ? 'Tap to scan a barcode'
+                              : 'Scanned: ${state.barcode}',
+                          style: const TextStyle(
+                            color: _textPrimary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
