@@ -27,7 +27,7 @@ class ProductItem extends Equatable {
     this.colors = const [],
     this.sizes = const [],
     this.branchStocks = const {},
-    this.salesChannels = const [ProductSalesChannel.pos],
+    this.salesChannels = const [],
   });
 
   final String id;

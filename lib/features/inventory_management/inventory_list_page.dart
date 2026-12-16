@@ -18,6 +18,7 @@ const _textSecondary = Color(0xFF7C899F);
 const _border = Color(0xFFE2E8F0);
 const _green = Color(0xFF20B875);
 const _orange = Color(0xFFFF8A3D);
+const _red = Color(0xFFFF5A5F);
 const _fontFamily = AppTheme.fontFamily;
 
 class InventoryListPage extends StatelessWidget {
@@ -77,6 +78,13 @@ class _InventoryListView extends StatelessWidget {
               : ListView(
                   padding: const EdgeInsets.all(14),
                   children: [
+                    if (state.errorMessage != null) ...[
+                      Text(
+                        state.errorMessage!,
+                        style: const TextStyle(color: _red),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     TextField(
                       cursorColor: _blue,
                       style: const TextStyle(
@@ -109,6 +117,13 @@ class _InventoryListView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    if (state.visibleItems.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 32),
+                        child: Center(
+                          child: Text('No inventory records found.'),
+                        ),
+                      ),
                     ...state.visibleItems.map(
                       (item) => Padding(
                         padding: const EdgeInsets.only(bottom: 9),
@@ -130,7 +145,7 @@ class _InventoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLow = item.quantity <= item.minimumStock;
+    final isLow = item.isLowStock;
     return Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
@@ -185,7 +200,7 @@ class _InventoryTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      'Available: ${item.quantity > 4 ? item.quantity - 4 : item.quantity}',
+                      'Available: ${item.availableQuantity}',
                       style: const TextStyle(
                         fontFamily: _fontFamily,
                         color: _textSecondary,
@@ -202,9 +217,7 @@ class _InventoryTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  isLow
-                      ? 'Remaining: ${item.quantity}'
-                      : 'Remaining: ${item.quantity}',
+                  'Available: ${item.availableQuantity}',
                   style: TextStyle(
                     fontFamily: _fontFamily,
                     color: isLow ? _orange : _green,

@@ -73,6 +73,32 @@ class _HomeView extends StatelessWidget {
                       ? const Center(
                           child: CircularProgressIndicator(color: _blue),
                         )
+                      : state.status == HomeStatus.failure
+                      ? RefreshIndicator(
+                          color: _blue,
+                          onRefresh: context.read<HomeCubit>().loadDashboard,
+                          child: ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              SizedBox(
+                                height: 220,
+                                child: Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(24),
+                                    child: Text(
+                                      state.errorMessage ??
+                                          'Could not load dashboard data. Pull down to retry.',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: _textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
                       : RefreshIndicator(
                           color: _blue,
                           onRefresh: context.read<HomeCubit>().loadDashboard,
@@ -716,6 +742,11 @@ class _BestSellingCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+          if (products.isEmpty)
+            const Text(
+              'No sales data for this period.',
+              style: TextStyle(color: _textSecondary, fontSize: 12),
+            ),
           ...products.indexed.map(
             (entry) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),

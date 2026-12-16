@@ -17,91 +17,79 @@ class InventoryAlertCubit extends Cubit<InventoryAlertState> {
       state.copyWith(status: InventoryAlertStatus.loading, clearError: true),
     );
 
-    if (_apiService != null) {
-      try {
-        final response = await _apiService.getStockLevels(level: 'below_min');
-        final alerts = apiItems(response)
-            .map((raw) {
-              return LowStockAlertItem(
-                id: apiString(raw, ['id', 'variantId', 'skuId']),
-                name: apiString(raw, ['name', 'productName']),
-                variant: apiString(raw, ['variantName'], 'Variant'),
-                sku: apiString(raw, ['sku', 'skuCode']),
-                currentStock: apiNumber(raw, ['available', 'onHand']).toInt(),
-                threshold: apiNumber(raw, [
-                  'minQuantity',
-                  'minimumStock',
-                ]).toInt(),
-                warehouse: apiString(raw, ['branchName', 'warehouseName']),
-              );
-            })
-            .toList(growable: false);
-        emit(
-          state.copyWith(
-            status: InventoryAlertStatus.success,
-            alerts: branch == null
-                ? alerts
-                : alerts.where((item) => item.warehouse == branch).toList(),
-          ),
-        );
-      } catch (error) {
-        emit(
-          state.copyWith(
-            status: InventoryAlertStatus.failure,
-            errorMessage: apiError(error),
-          ),
-        );
-      }
+    final api = _apiService;
+    if (api == null) {
+      emit(
+        state.copyWith(
+          status: InventoryAlertStatus.failure,
+          errorMessage: 'Inventory API is not configured.',
+        ),
+      );
       return;
     }
 
-    // TODO: Replace mock data with InventoryRepository.
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    const allAlerts = [
-      LowStockAlertItem(
-        id: 'AL-001',
-        name: 'Classic Jeans',
-        variant: 'Size M',
-        sku: 'JEAN-01-M',
-        currentStock: 3,
-        threshold: 5,
-        warehouse: 'Downtown',
-      ),
-      LowStockAlertItem(
-        id: 'AL-002',
-        name: 'Black Polo Shirt',
-        variant: 'Size L',
-        sku: 'POLO-BL-L',
-        currentStock: 2,
-        threshold: 10,
-        warehouse: 'Downtown',
-      ),
-      LowStockAlertItem(
-        id: 'AL-003',
-        name: 'Summer Dress',
-        variant: 'Size S',
-        sku: 'VAY-NU-S',
-        currentStock: 4,
-        threshold: 5,
-        warehouse: 'Westside',
-      ),
-      LowStockAlertItem(
-        id: 'AL-004',
-        name: 'Essential Hoodie',
-        variant: 'Size L',
-        sku: 'HOODIE-L',
-        currentStock: 1,
-        threshold: 5,
-        warehouse: 'Riverside',
-      ),
-    ];
-    emit(
-      state.copyWith(
-        status: InventoryAlertStatus.success,
-        alerts: branch == null
-            ? allAlerts
-            : allAlerts.where((item) => item.warehouse == branch).toList(),
-      ),
-    );
+    try {
+      final responses = await Future.wait([
+        api.getStockLevels(page: 1, limit: 100, level: 'below_min'),
+        api.getStockSummary(),
+      ]);
+      final warehouseRows = await api.getWarehouses(kind: 'BRANCH');
+      final rows = <Map<String, dynamic>>[...apiItems(responses[0])];
+      final pagination = apiMap(responses[0]['pagination']);
+      final totalPages = apiNumber(pagination, ['totalPages'], 1).toInt();
+      for (var page = 2; page <= totalPages; page++) {
+        final response = await api.getStockLevels(
+          page: page,
+          limit: 100,
+          level: 'below_min',
+        );
+        rows.addAll(apiItems(response));
+      }
+
+      final branchNames = <String, String>{
+        for (final row in apiItems({'data': responses[1]['byBranch']}))
+          apiString(row, ['branchId']): apiString(row, ['branchName']),
+      };
+      final warehouseIds = <String, String>{
+        for (final row in apiItems({'data': warehouseRows}))
+          apiString(row, ['branchId']): apiString(row, ['id']),
+      };
+      final alerts = rows
+          .map((raw) {
+            final branchId = apiString(raw, ['branchId']);
+            return LowStockAlertItem(
+              id: apiString(raw, ['variantId', 'skuId', 'id']),
+              name: apiString(raw, ['name', 'productName']),
+              variant: apiString(raw, ['variantLabel', 'variantName']),
+              sku: apiString(raw, ['sku', 'skuCode']),
+              currentStock: apiNumber(raw, ['available', 'onHand']).toInt(),
+              onHand: apiNumber(raw, ['onHand', 'available']).toInt(),
+              reserved: apiNumber(raw, ['reserved']).toInt(),
+              threshold: apiNumber(raw, [
+                'minQuantity',
+                'minimumStock',
+              ]).toInt(),
+              warehouse: apiString(raw, [
+                'branchName',
+                'warehouseName',
+              ], branchNames[branchId] ?? branchId),
+              warehouseId: warehouseIds[branchId],
+              barcode: apiString(raw, ['barcode']),
+            );
+          })
+          .where((item) => branch == null || item.warehouse == branch)
+          .toList(growable: false);
+
+      emit(
+        state.copyWith(status: InventoryAlertStatus.success, alerts: alerts),
+      );
+    } catch (error) {
+      emit(
+        state.copyWith(
+          status: InventoryAlertStatus.failure,
+          errorMessage: apiError(error),
+        ),
+      );
+    }
   }
 }

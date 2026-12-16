@@ -1,27 +1,34 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/api/api_parsing.dart';
+import '../../core/api/api_service.dart';
 import '../../core/data/base/result.dart';
 import '../authentication/data/repository/authentication_repository.dart';
 import 'profile_state.dart';
 
 class ProfileCubit extends Cubit<ProfileState> {
-  ProfileCubit({required AuthenticationRepository authenticationRepository})
-    : _authenticationRepository = authenticationRepository,
-      super(
-        ProfileState(
-          name: authenticationRepository.currentAccount?.name ?? '',
-          role:
-              authenticationRepository.currentAccount?.roleLabel ??
-              'Store owner',
-          branch: authenticationRepository.activeBranch,
-          storeName: authenticationRepository.storeName,
-          branches: authenticationRepository.branches
-              .map((item) => item.name)
-              .toList(growable: false),
-        ),
-      );
+  ProfileCubit({
+    required AuthenticationRepository authenticationRepository,
+    required ApiService apiService,
+  }) : _authenticationRepository = authenticationRepository,
+       _apiService = apiService,
+       super(
+         ProfileState(
+           name: authenticationRepository.currentAccount?.name ?? '',
+           role:
+               authenticationRepository.currentAccount?.roleLabel ??
+               'Store owner',
+           branch: authenticationRepository.activeBranch,
+           storeName: authenticationRepository.storeName,
+           branches: authenticationRepository.branches
+               .map((item) => item.name)
+               .toList(growable: false),
+         ),
+       );
 
   final AuthenticationRepository _authenticationRepository;
+  final ApiService _apiService;
+  bool _changingPassword = false;
 
   Future<void> load() async {
     emit(state.copyWith(isLoading: true, clearError: true));
@@ -91,15 +98,11 @@ class ProfileCubit extends Cubit<ProfileState> {
     ),
   );
 
-  bool changePassword() {
+  Future<bool> changePassword() async {
     if (state.currentPassword.isEmpty ||
         state.newPassword.isEmpty ||
         state.confirmPassword.isEmpty) {
       emit(state.copyWith(passwordError: 'Please complete all fields.'));
-      return false;
-    }
-    if (state.currentPassword != '123456') {
-      emit(state.copyWith(passwordError: 'The current password is incorrect.'));
       return false;
     }
     if (state.newPassword.length < 6) {
@@ -114,16 +117,31 @@ class ProfileCubit extends Cubit<ProfileState> {
       emit(state.copyWith(passwordError: 'The passwords do not match.'));
       return false;
     }
-    emit(
-      state.copyWith(
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: '',
-        clearPasswordError: true,
-        passwordChanged: true,
-      ),
-    );
-    return true;
+    if (_changingPassword) return false;
+    _changingPassword = true;
+    try {
+      await _apiService.changePassword(
+        body: {
+          'currentPassword': state.currentPassword,
+          'newPassword': state.newPassword,
+        },
+      );
+      emit(
+        state.copyWith(
+          currentPassword: '',
+          newPassword: '',
+          confirmPassword: '',
+          clearPasswordError: true,
+          passwordChanged: true,
+        ),
+      );
+      return true;
+    } catch (error) {
+      emit(state.copyWith(passwordError: apiError(error)));
+      return false;
+    } finally {
+      _changingPassword = false;
+    }
   }
 
   Future<void> logout() async => _authenticationRepository.logout();

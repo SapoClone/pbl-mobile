@@ -37,8 +37,29 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
             apiItems(await _apiService.getProductVariants(page: page)),
           );
         }
+        final channelsByVariant = <String, Set<ProductSalesChannel>>{};
+        try {
+          final mappings = await _apiService.getSkuMappings();
+          for (final mapping in apiItems({'data': mappings})) {
+            if (apiString(mapping, ['status'], 'ACTIVE').toUpperCase() !=
+                'ACTIVE') {
+              continue;
+            }
+            final variantId = apiString(mapping, ['internalVariantId']);
+            final channels = _salesChannelsFromApi([
+              apiString(mapping, ['provider']),
+            ]);
+            if (variantId.isNotEmpty && channels.isNotEmpty) {
+              channelsByVariant
+                  .putIfAbsent(variantId, () => <ProductSalesChannel>{})
+                  .addAll(channels);
+            }
+          }
+        } catch (_) {
+          // The catalog list remains usable when channel mappings are unavailable.
+        }
         final products = productVariantRows
-            .map((row) => _productFromApi(row, stockBySku))
+            .map((row) => _productFromApi(row, stockBySku, channelsByVariant))
             .toList(growable: false);
         emit(
           state.copyWith(
@@ -142,6 +163,7 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
   ProductItem _productFromApi(
     Map<String, dynamic> raw,
     Map<String, int> stockBySku,
+    Map<String, Set<ProductSalesChannel>> channelsByVariant,
   ) {
     final sku = apiString(raw, ['skuCode', 'sku']);
     final status = apiString(raw, ['status'], 'ACTIVE').toUpperCase();
@@ -151,18 +173,47 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
       variantId: apiString(raw, ['variantId', 'id']),
       name: apiString(raw, ['name']),
       sku: sku,
-      category: apiString(
-        apiMap(raw['category']),
-        ['name'],
-        apiString(raw, ['categoryName', 'category'], 'Uncategorized'),
-      ),
+      category: apiString(apiMap(raw['category']), [
+        'name',
+      ], apiString(raw, ['categoryName', 'category'], 'Uncategorized')),
       variantLabel: apiString(raw, ['label']),
       price: apiNumber(raw, ['basePrice', 'price']).toInt(),
       stock: stockBySku[sku] ?? apiNumber(raw, ['stock', 'available']).toInt(),
       isActive: status == 'ACTIVE',
       barcode: apiString(raw, ['barcode']),
       costPrice: apiNumber(raw, ['costPrice', 'averageCost']).toInt(),
+      salesChannels: _salesChannelsFromApi(raw['salesChannels']).isNotEmpty
+          ? _salesChannelsFromApi(raw['salesChannels'])
+          : channelsByVariant[apiString(raw, ['variantId', 'id'])]?.toList(
+                  growable: false,
+                ) ??
+                const [],
     );
+  }
+
+  List<ProductSalesChannel> _salesChannelsFromApi(dynamic raw) {
+    if (raw is! List) return const [];
+    return raw
+        .map((value) {
+          final name =
+              (value is Map
+                      ? (value['channel'] ?? value['name'] ?? value['code'])
+                      : value)
+                  ?.toString()
+                  .toLowerCase()
+                  .replaceAll(RegExp(r'[^a-z]'), '');
+          return switch (name) {
+            'pos' => ProductSalesChannel.pos,
+            'shopee' => ProductSalesChannel.shopee,
+            'lazada' => ProductSalesChannel.lazada,
+            'website' || 'web' => ProductSalesChannel.website,
+            'tiktok' || 'tiktokshop' => ProductSalesChannel.tiktokShop,
+            _ => null,
+          };
+        })
+        .whereType<ProductSalesChannel>()
+        .toSet()
+        .toList(growable: false);
   }
 
   void searchChanged(String query) {

@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common/resources/app_theme.dart';
+import '../../../core/api/api_service.dart';
+import '../../../core/di/di.dart';
 import '../product_management_state.dart';
 import 'product_editor_cubit.dart';
 import 'product_editor_state.dart';
@@ -24,7 +26,8 @@ class ProductEditorPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ProductEditorCubit(product: product),
+      create: (_) =>
+          ProductEditorCubit(product: product, apiService: getIt<ApiService>()),
       child: _ProductEditorView(product: product),
     );
   }
@@ -86,31 +89,6 @@ class _ProductEditorView extends StatelessWidget {
                     textCapitalization: TextCapitalization.characters,
                     onChanged: cubit.skuChanged,
                   ),
-                  const SizedBox(height: 15),
-                  const _FieldLabel('Category'),
-                  const SizedBox(height: 7),
-                  DropdownButtonFormField<String>(
-                    initialValue: state.category,
-                    items:
-                        const [
-                              'T-shirts',
-                              'Shirts',
-                              'Jeans',
-                              'Dresses',
-                              'Accessories',
-                            ]
-                            .map(
-                              (category) => DropdownMenuItem(
-                                value: category,
-                                child: Text(category),
-                              ),
-                            )
-                            .toList(),
-                    onChanged: (value) {
-                      if (value != null) cubit.categoryChanged(value);
-                    },
-                    decoration: _inputDecoration(),
-                  ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -126,16 +104,6 @@ class _ProductEditorView extends StatelessWidget {
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     onChanged: cubit.priceChanged,
-                  ),
-                  const SizedBox(height: 15),
-                  _InputField(
-                    label: 'Opening stock',
-                    initialValue: state.stock,
-                    hintText: '0',
-                    errorText: state.stockError,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    onChanged: cubit.stockChanged,
                   ),
                 ],
               ),
@@ -167,6 +135,13 @@ class _ProductEditorView extends StatelessWidget {
                   ),
                 ],
               ),
+              if (state.errorMessage != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  state.errorMessage!,
+                  style: const TextStyle(color: Colors.redAccent),
+                ),
+              ],
             ],
           ),
           bottomNavigationBar: SafeArea(
@@ -180,10 +155,14 @@ class _ProductEditorView extends StatelessWidget {
               child: SizedBox(
                 height: 50,
                 child: FilledButton(
-                  onPressed: () {
-                    final result = cubit.submit();
-                    if (result != null) context.pop(result);
-                  },
+                  onPressed: state.status == ProductEditorStatus.submitting
+                      ? null
+                      : () async {
+                          final result = await cubit.save();
+                          if (result != null && context.mounted) {
+                            context.pop(true);
+                          }
+                        },
                   style: FilledButton.styleFrom(
                     backgroundColor: _blue,
                     shape: RoundedRectangleBorder(
@@ -193,7 +172,11 @@ class _ProductEditorView extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    product == null ? 'Create product' : 'Save changes',
+                    state.status == ProductEditorStatus.submitting
+                        ? 'Saving…'
+                        : product == null
+                        ? 'Create product'
+                        : 'Save changes',
                     style: const TextStyle(
                       fontFamily: _fontFamily,
                       fontWeight: FontWeight.w700,

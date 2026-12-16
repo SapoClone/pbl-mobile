@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../common/resources/app_theme.dart';
 import '../../core/di/di.dart';
+import '../../core/api/api_service.dart';
 import '../../navigation/route_const.dart';
 import '../authentication/data/repository/authentication_repository.dart';
 import 'profile_cubit.dart';
@@ -19,8 +20,10 @@ const _border = Color(0xFFE2E8F0);
 const _red = Color(0xFFFF5A5F);
 const _fontFamily = AppTheme.fontFamily;
 
-ProfileCubit _createCubit() =>
-    ProfileCubit(authenticationRepository: getIt<AuthenticationRepository>());
+ProfileCubit _createCubit() => ProfileCubit(
+  authenticationRepository: getIt<AuthenticationRepository>(),
+  apiService: getIt<ApiService>(),
+);
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -281,8 +284,8 @@ class ChangePasswordPage extends StatelessWidget {
               SizedBox(
                 height: 48,
                 child: FilledButton(
-                  onPressed: () {
-                    if (cubit.changePassword()) {
+                  onPressed: () async {
+                    if (await cubit.changePassword() && context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('Password changed successfully.'),

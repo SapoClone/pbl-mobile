@@ -3,19 +3,22 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common/widgets/auth_form_widgets.dart';
+import '../../../core/api/api_service.dart';
+import '../../../core/di/di.dart';
 import '../../../navigation/route_const.dart';
 import 'reset_password_cubit.dart';
 import 'reset_password_state.dart';
 
 class ResetPasswordPage extends StatelessWidget {
-  const ResetPasswordPage({required this.email, super.key});
+  const ResetPasswordPage({required this.token, super.key});
 
-  final String email;
+  final String token;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ResetPasswordCubit(email: email),
+      create: (_) =>
+          ResetPasswordCubit(token: token, apiService: getIt<ApiService>()),
       child: const _ResetPasswordView(),
     );
   }
@@ -41,7 +44,8 @@ class _ResetPasswordView extends StatelessWidget {
           final cubit = context.read<ResetPasswordCubit>();
           return AuthFormScaffold(
             title: 'Reset password',
-            description: 'Enter your new password.',
+            description:
+                'Use the token from your reset email, then choose a new password.',
             onBack: () {
               if (context.canPop()) {
                 context.pop();
@@ -50,6 +54,15 @@ class _ResetPasswordView extends StatelessWidget {
               }
             },
             children: [
+              if (state.token.isEmpty) ...[
+                AuthTextField(
+                  hintText: 'Reset token from email link',
+                  prefixIcon: Icons.key_outlined,
+                  textInputAction: TextInputAction.next,
+                  onChanged: cubit.tokenChanged,
+                ),
+                const SizedBox(height: 16),
+              ],
               AuthTextField(
                 hintText: 'New password',
                 prefixIcon: Icons.lock_outline,

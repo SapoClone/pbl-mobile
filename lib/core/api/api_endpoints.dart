@@ -12,16 +12,26 @@ abstract final class ApiEndpoints {
 
   static const products = '/catalog/api/v1/products';
   static const variants = '/catalog/api/v1/variants';
+  static const skuMappings = '/integration/api/v1/integrations/sku-mappings';
   static const productAttributes = '/catalog/api/v1/products';
+  static const productVariants = '/catalog/api/v1/variants';
   static const productSummary = '/catalog/api/v1/products/summary';
   static const stockLevels = '/inventory/api/v1/stock-levels';
+  static const stockLookup = '/inventory/api/v1/stock/lookup';
   static const stockSummary = '/inventory/api/v1/stock/summary';
   static const stockThresholds = '/inventory/api/v1/stock-thresholds';
+  static const stocktakes = '/inventory/api/v1/stocktakes';
+  static const warehouses = '/inventory/api/v1/warehouses';
+  static const stockReceipts = '/inventory/api/v1/stock-receipts';
+  static const stockIssues = '/inventory/api/v1/stock-issues';
   static const orders = '/sales/api/v1/orders';
   static const orderSummary = '/sales/api/v1/orders/summary';
   static const customers = '/customer/api/v1/customers';
   static const customerSummary = '/customer/api/v1/customers/summary';
   static const notifications = '/insight/api/v1/notifications';
+  static const forgotPassword = '$_platformV1/auth/forgot-password';
+  static const resetPassword = '$_platformV1/auth/reset-password';
+  static const changePassword = '$_platformV1/accounts/me/change-password';
   static const dashboardOverview = '/insight/api/v1/insight/dashboard/overview';
   static const dashboardRevenueTrend =
       '/insight/api/v1/insight/dashboard/revenue-trend';

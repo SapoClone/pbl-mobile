@@ -15,6 +15,10 @@ class InventoryItem extends Equatable {
     required this.quantity,
     required this.minimumStock,
     required this.costPrice,
+    this.variantId,
+    this.warehouseId,
+    this.barcode = '',
+    this.reserved = 0,
   });
 
   final String productId;
@@ -24,8 +28,18 @@ class InventoryItem extends Equatable {
   final int quantity;
   final int minimumStock;
   final int costPrice;
+  final String? variantId;
+  final String? warehouseId;
+  final String barcode;
+  final int reserved;
 
-  bool get isLowStock => quantity > 0 && quantity <= minimumStock;
+  int get availableQuantity {
+    final available = quantity - reserved;
+    return available < 0 ? 0 : available;
+  }
+
+  bool get isLowStock =>
+      availableQuantity > 0 && availableQuantity <= minimumStock;
 
   InventoryItem copyWith({int? quantity}) {
     return InventoryItem(
@@ -36,11 +50,15 @@ class InventoryItem extends Equatable {
       quantity: quantity ?? this.quantity,
       minimumStock: minimumStock,
       costPrice: costPrice,
+      variantId: variantId,
+      warehouseId: warehouseId,
+      barcode: barcode,
+      reserved: reserved,
     );
   }
 
   @override
-  List<Object> get props => [
+  List<Object?> get props => [
     productId,
     name,
     sku,
@@ -48,6 +66,10 @@ class InventoryItem extends Equatable {
     quantity,
     minimumStock,
     costPrice,
+    variantId,
+    warehouseId,
+    barcode,
+    reserved,
   ];
 }
 
@@ -105,7 +127,7 @@ class InventoryManagementState extends Equatable {
       : warehouseItems.where((item) => item.isLowStock).length;
   int get outOfStockCount => reportedOutOfStockCount > 0
       ? reportedOutOfStockCount
-      : warehouseItems.where((item) => item.quantity == 0).length;
+      : warehouseItems.where((item) => item.availableQuantity == 0).length;
 
   List<InventoryItem> get visibleItems {
     final query = searchQuery.trim().toLowerCase();
@@ -116,9 +138,10 @@ class InventoryManagementState extends Equatable {
               item.warehouse == selectedWarehouse;
           final matchesFilter = switch (selectedFilter) {
             InventoryFilter.all => true,
-            InventoryFilter.inStock => item.quantity > item.minimumStock,
+            InventoryFilter.inStock =>
+              item.availableQuantity > item.minimumStock,
             InventoryFilter.lowStock => item.isLowStock,
-            InventoryFilter.outOfStock => item.quantity == 0,
+            InventoryFilter.outOfStock => item.availableQuantity == 0,
           };
           final matchesSearch =
               query.isEmpty ||

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../common/resources/app_colors.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../common/resources/app_theme.dart';
+import '../../core/api/api_parsing.dart';
+import '../../core/api/api_service.dart';
 import '../../core/di/di.dart';
-import '../authentication/data/repository/authentication_repository.dart';
 import 'inventory_management_state.dart';
 
 const _blue = AppColors.brand;
@@ -22,19 +24,8 @@ class InventoryDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = getIt<AuthenticationRepository>();
-    final reserved = item.quantity > 4 ? 4 : 0;
-    final available = item.quantity - reserved;
-    final branchStocks = auth.canManageMultipleBranches
-        ? <String, int>{
-            'Downtown': (item.quantity * 0.32).round(),
-            'Westside': (item.quantity * 0.56).round(),
-            'Riverside':
-                item.quantity -
-                (item.quantity * 0.32).round() -
-                (item.quantity * 0.56).round(),
-          }
-        : <String, int>{auth.activeBranch: item.quantity};
+    final reserved = item.reserved;
+    final available = item.availableQuantity;
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
@@ -80,7 +71,10 @@ class InventoryDetailPage extends StatelessWidget {
                       const SizedBox(height: 7),
                       Text('SKU: ${item.sku}', style: _infoStyle),
                       const SizedBox(height: 4),
-                      Text('Barcode: 090123456789', style: _infoStyle),
+                      Text(
+                        'Barcode: ${item.barcode.isEmpty ? '—' : item.barcode}',
+                        style: _infoStyle,
+                      ),
                     ],
                   ),
                 ),
@@ -94,29 +88,19 @@ class InventoryDetailPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  auth.canManageMultipleBranches
-                      ? 'Inventory by branch'
-                      : 'Branch inventory',
-                  style: _titleStyle,
-                ),
+                Text('Stock at branch', style: _titleStyle),
                 const SizedBox(height: 12),
-                ...branchStocks.entries.map(
-                  (entry) => Padding(
-                    padding: const EdgeInsets.only(bottom: 11),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 16,
-                          color: _blue,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(child: Text(entry.key)),
-                        Text('${entry.value}', style: _titleStyle),
-                      ],
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 16,
+                      color: _blue,
                     ),
-                  ),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(item.warehouse)),
+                    Text('${item.quantity}', style: _titleStyle),
+                  ],
                 ),
                 const Divider(color: _border),
                 Row(
@@ -144,8 +128,232 @@ class InventoryDetailPage extends StatelessWidget {
           ),
         ],
       ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: FilledButton.icon(
+            onPressed: () => _showStockAdjustment(context, item),
+            icon: const Icon(Icons.tune_rounded),
+            label: const Text('Adjust stock'),
+            style: FilledButton.styleFrom(
+              backgroundColor: _blue,
+              minimumSize: const Size.fromHeight(48),
+            ),
+          ),
+        ),
+      ),
     );
   }
+}
+
+Future<void> _showStockAdjustment(
+  BuildContext context,
+  InventoryItem item,
+) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (_) => _StockAdjustmentDialog(item: item),
+  );
+  if (result == true && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Stock adjustment saved. Refresh inventory to see the new quantity.',
+        ),
+      ),
+    );
+  }
+}
+
+class _StockAdjustmentDialog extends StatefulWidget {
+  const _StockAdjustmentDialog({required this.item});
+  final InventoryItem item;
+
+  @override
+  State<_StockAdjustmentDialog> createState() => _StockAdjustmentDialogState();
+}
+
+class _StockAdjustmentDialogState extends State<_StockAdjustmentDialog> {
+  StockAdjustmentType _type = StockAdjustmentType.stockIn;
+  final _quantityController = TextEditingController();
+  final _noteController = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _quantityController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final quantity = int.tryParse(_quantityController.text.trim());
+    if (quantity == null ||
+        quantity < 0 ||
+        (quantity == 0 && _type != StockAdjustmentType.correction)) {
+      setState(
+        () => _error = _type == StockAdjustmentType.correction
+            ? 'Enter a quantity of 0 or greater.'
+            : 'Enter a quantity greater than 0.',
+      );
+      return;
+    }
+    final warehouseId = widget.item.warehouseId;
+    final skuId = widget.item.variantId;
+    if (warehouseId == null ||
+        warehouseId.isEmpty ||
+        skuId == null ||
+        skuId.isEmpty) {
+      setState(
+        () => _error =
+            'This stock row is missing its warehouse or SKU reference.',
+      );
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final service = getIt<ApiService>();
+    final key = 'mobile-adjust-${DateTime.now().microsecondsSinceEpoch}';
+    try {
+      switch (_type) {
+        case StockAdjustmentType.stockIn:
+          await service.createStockReceipt(
+            idempotencyKey: key,
+            body: {
+              'warehouseId': warehouseId,
+              'sourceType': 'ADJUSTMENT',
+              'note': _noteController.text.trim(),
+              'autoPost': true,
+              'items': [
+                {
+                  'skuId': skuId,
+                  'qty': quantity.toString(),
+                  'unitCost': widget.item.costPrice,
+                },
+              ],
+            },
+          );
+          break;
+        case StockAdjustmentType.stockOut:
+          await service.createStockIssue(
+            idempotencyKey: key,
+            body: {
+              'warehouseId': warehouseId,
+              'reasonCode': 'MANUAL_WITHDRAWAL',
+              'note': _noteController.text.trim(),
+              'autoPost': true,
+              'items': [
+                {'skuId': skuId, 'qty': quantity.toString()},
+              ],
+            },
+          );
+          break;
+        case StockAdjustmentType.correction:
+          final response = await service.createStocktake(
+            body: {
+              'warehouseId': warehouseId,
+              'note': _noteController.text.trim(),
+              'skuIds': [skuId],
+            },
+          );
+          final stocktakeId = apiString(apiMap(response['data'] ?? response), [
+            'id',
+          ]);
+          await service.recordStocktakeCounts(
+            stocktakeId,
+            body: {
+              'counts': [
+                {'skuId': skuId, 'countedQty': quantity.toString()},
+              ],
+            },
+          );
+          await service.approveStocktake(
+            stocktakeId,
+            body: {
+              if (_noteController.text.trim().isNotEmpty)
+                'note': _noteController.text.trim(),
+            },
+          );
+          break;
+      }
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (error) {
+      if (mounted)
+        setState(() {
+          _saving = false;
+          _error = apiError(error);
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Adjust stock'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DropdownButtonFormField<StockAdjustmentType>(
+          initialValue: _type,
+          items: const [
+            DropdownMenuItem(
+              value: StockAdjustmentType.stockIn,
+              child: Text('Stock in'),
+            ),
+            DropdownMenuItem(
+              value: StockAdjustmentType.stockOut,
+              child: Text('Stock out'),
+            ),
+            DropdownMenuItem(
+              value: StockAdjustmentType.correction,
+              child: Text('Set physical count'),
+            ),
+          ],
+          onChanged: _saving
+              ? null
+              : (value) {
+                  if (value != null) setState(() => _type = value);
+                },
+          decoration: const InputDecoration(labelText: 'Adjustment type'),
+        ),
+        TextField(
+          controller: _quantityController,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(
+            labelText: _type == StockAdjustmentType.correction
+                ? 'Actual quantity'
+                : 'Quantity',
+          ),
+        ),
+        TextField(
+          controller: _noteController,
+          decoration: const InputDecoration(labelText: 'Note (optional)'),
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              _error!,
+              style: const TextStyle(color: Colors.redAccent),
+            ),
+          ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: _saving ? null : () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _saving ? null : _save,
+        child: Text(_saving ? 'Saving…' : 'Save'),
+      ),
+    ],
+  );
 }
 
 class _StockRow extends StatelessWidget {

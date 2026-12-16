@@ -19,21 +19,36 @@ class OrderManagementCubit extends Cubit<OrderManagementState> {
     if (_apiService != null) {
       try {
         final responses = await Future.wait([
-          _apiService.getOrders(),
+          _apiService.getOrders(page: 1, limit: 100),
           _apiService.getDashboardTopProducts(limit: 3),
           _apiService.getStockSummary(),
         ]);
-        final orders = apiItems(responses[0])
+        final orderRows = [...apiItems(responses[0])];
+        final orderPagination = apiMap(responses[0]['pagination']);
+        final orderTotalPages = apiNumber(orderPagination, [
+          'totalPages',
+        ], 1).toInt();
+        for (var page = 2; page <= orderTotalPages; page++) {
+          orderRows.addAll(
+            apiItems(await _apiService.getOrders(page: page, limit: 100)),
+          );
+        }
+        final orders = orderRows
             .map((raw) {
               return OrderSummary(
                 code: apiString(raw, ['code', 'id']),
+                id: apiString(raw, ['id']),
+                version: apiNumber(raw, ['version'], 1).toInt(),
                 channel: apiString(raw, [
                   'channelName',
                   'channel',
                   'paymentMethod',
                 ], 'POS'),
                 amount: apiNumber(raw, ['totalAmount', 'grandTotal']).toInt(),
-                status: _orderStatus(apiString(raw, ['status'])),
+                status: _orderStatus(
+                  apiString(raw, ['orderStatus', 'status']),
+                  apiString(raw, ['fulfillmentStatus']),
+                ),
                 branch: apiString(raw, ['branchName', 'branchId']),
               );
             })
@@ -114,13 +129,26 @@ class OrderManagementCubit extends Cubit<OrderManagementState> {
     );
   }
 
-  OrderStatus _orderStatus(String raw) {
-    return switch (raw.toUpperCase()) {
-      'COMPLETED' || 'FULFILLED' => OrderStatus.completed,
-      'SHIPPING' || 'SHIPPED' || 'PACKED' => OrderStatus.shipping,
-      'CANCELLED' || 'CANCELED' => OrderStatus.cancelled,
-      _ => OrderStatus.pending,
-    };
+  OrderStatus _orderStatus(String orderStatus, String fulfillmentStatus) {
+    final order = orderStatus.toUpperCase();
+    final fulfillment = fulfillmentStatus.toUpperCase();
+    if (order == 'CANCELLED' || order == 'CANCELED') {
+      return OrderStatus.cancelled;
+    }
+    if (order == 'COMPLETED' || fulfillment == 'FULFILLED') {
+      return OrderStatus.completed;
+    }
+    if (order == 'CONFIRMED' ||
+        [
+          'RESERVED',
+          'PICKING',
+          'PACKING',
+          'SHIPPING',
+          'SHIPPED',
+        ].contains(fulfillment)) {
+      return OrderStatus.shipping;
+    }
+    return OrderStatus.pending;
   }
 
   void filterChanged(OrderFilter filter) {

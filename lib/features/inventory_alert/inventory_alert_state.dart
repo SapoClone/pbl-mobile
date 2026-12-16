@@ -11,6 +11,10 @@ class LowStockAlertItem extends Equatable {
     required this.currentStock,
     required this.threshold,
     required this.warehouse,
+    this.onHand = 0,
+    this.reserved = 0,
+    this.warehouseId,
+    this.barcode = '',
   });
 
   final String id;
@@ -20,9 +24,13 @@ class LowStockAlertItem extends Equatable {
   final int currentStock;
   final int threshold;
   final String warehouse;
+  final int onHand;
+  final int reserved;
+  final String? warehouseId;
+  final String barcode;
 
   @override
-  List<Object> get props => [
+  List<Object?> get props => [
     id,
     name,
     variant,
@@ -30,6 +38,10 @@ class LowStockAlertItem extends Equatable {
     currentStock,
     threshold,
     warehouse,
+    onHand,
+    reserved,
+    warehouseId,
+    barcode,
   ];
 }
 

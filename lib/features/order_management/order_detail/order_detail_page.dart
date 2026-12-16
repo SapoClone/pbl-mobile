@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../common/resources/app_theme.dart';
+import '../../../core/api/api_service.dart';
+import '../../../core/di/di.dart';
 import '../../../navigation/route_const.dart';
 import '../order_management_state.dart';
 import 'order_detail_cubit.dart';
@@ -23,14 +25,23 @@ const _fontFamily = AppTheme.fontFamily;
 const _tabularFigures = <FontFeature>[FontFeature.tabularFigures()];
 
 class OrderDetailPage extends StatelessWidget {
-  const OrderDetailPage({required this.orderCode, super.key});
+  const OrderDetailPage({
+    required this.orderCode,
+    required this.orderId,
+    super.key,
+  });
 
   final String orderCode;
+  final String orderId;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => OrderDetailCubit(orderCode: orderCode)..loadOrder(),
+      create: (_) => OrderDetailCubit(
+        orderId: orderId,
+        orderCode: orderCode,
+        apiService: getIt<ApiService>(),
+      )..loadOrder(),
       child: const _OrderDetailView(),
     );
   }
@@ -62,6 +73,23 @@ class _OrderDetailView extends StatelessWidget {
                   child: state.status == OrderDetailStatus.loading
                       ? const Center(
                           child: CircularProgressIndicator(color: _blue),
+                        )
+                      : state.status == OrderDetailStatus.failure
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                state.errorMessage ?? 'Unable to load order.',
+                              ),
+                              TextButton(
+                                onPressed: context
+                                    .read<OrderDetailCubit>()
+                                    .loadOrder,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
                         )
                       : _DetailContent(state: state),
                 ),

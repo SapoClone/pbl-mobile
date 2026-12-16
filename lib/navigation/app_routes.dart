@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,9 +22,11 @@ import '../features/inventory_management/inventory_detail_page.dart';
 import '../features/inventory_management/inventory_list_page.dart';
 import '../features/inventory_management/inventory_management_state.dart';
 import '../features/inventory_management/stocktake/stocktake_confirmation_page.dart';
+import '../features/inventory_management/stocktake/stocktake_cubit.dart';
 import '../features/inventory_management/stocktake/stocktake_page.dart';
 import '../features/more/more_page.dart';
 import '../features/order_management/order_detail/order_detail_page.dart';
+import '../features/order_management/order_management_state.dart';
 import '../features/order_management/order_filter/order_filter_page.dart';
 import '../features/order_management/order_management_page.dart';
 import '../features/product_management/product_editor/product_editor_page.dart';
@@ -90,7 +93,12 @@ final goRouterProvider = Provider((ref) {
         name: AppRouteName.resetPassword,
         path: AppRoutePath.resetPassword,
         pageBuilder: (context, state) => CupertinoPage(
-          child: ResetPasswordPage(email: state.extra as String? ?? ''),
+          child: ResetPasswordPage(
+            token:
+                state.uri.queryParameters['token'] ??
+                state.extra as String? ??
+                '',
+          ),
         ),
       ),
       GoRoute(
@@ -119,11 +127,17 @@ final goRouterProvider = Provider((ref) {
       GoRoute(
         name: AppRouteName.orderDetail,
         path: AppRoutePath.orderDetail,
-        pageBuilder: (context, state) => CupertinoPage(
-          child: OrderDetailPage(
-            orderCode: state.extra as String? ?? '#OD20260901',
-          ),
-        ),
+        pageBuilder: (context, state) {
+          final order = state.extra is OrderSummary
+              ? state.extra as OrderSummary
+              : null;
+          return CupertinoPage(
+            child: OrderDetailPage(
+              orderCode: order?.code ?? '#OD20260901',
+              orderId: order?.id ?? '',
+            ),
+          );
+        },
       ),
       GoRoute(
         name: AppRouteName.more,
@@ -184,8 +198,12 @@ final goRouterProvider = Provider((ref) {
       GoRoute(
         name: AppRouteName.stocktakeConfirmation,
         path: AppRoutePath.stocktakeConfirmation,
-        pageBuilder: (context, state) =>
-            const CupertinoPage(child: StocktakeConfirmationPage()),
+        pageBuilder: (context, state) => CupertinoPage(
+          child: BlocProvider.value(
+            value: state.extra! as StocktakeCubit,
+            child: const StocktakeConfirmationPage(),
+          ),
+        ),
       ),
       GoRoute(
         name: AppRouteName.lowStockAlerts,

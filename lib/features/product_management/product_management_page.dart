@@ -79,6 +79,18 @@ class _ProductManagementView extends StatelessWidget {
             ),
             actions: [
               IconButton(
+                tooltip: 'Add product',
+                onPressed: () async {
+                  final saved = await context.pushNamed<bool>(
+                    AppRouteName.productEditor,
+                  );
+                  if (saved == true && context.mounted) {
+                    await context.read<ProductManagementCubit>().loadProducts();
+                  }
+                },
+                icon: const Icon(Icons.add_circle_outline, color: _blue),
+              ),
+              IconButton(
                 tooltip: 'Scan product code',
                 onPressed: () async {
                   final barcode = await context.pushNamed<String>(
@@ -190,8 +202,15 @@ class _ProductTile extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () =>
-            context.pushNamed(AppRouteName.productDetail, extra: product),
+        onTap: () async {
+          final changed = await context.pushNamed<bool>(
+            AppRouteName.productDetail,
+            extra: product,
+          );
+          if (changed == true && context.mounted) {
+            await context.read<ProductManagementCubit>().loadProducts();
+          }
+        },
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Row(

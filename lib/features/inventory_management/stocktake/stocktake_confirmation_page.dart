@@ -21,12 +21,7 @@ class StocktakeConfirmationPage extends StatelessWidget {
   const StocktakeConfirmationPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => StocktakeCubit(),
-      child: const _StocktakeConfirmationView(),
-    );
-  }
+  Widget build(BuildContext context) => const _StocktakeConfirmationView();
 }
 
 class _StocktakeConfirmationView extends StatelessWidget {
@@ -145,24 +140,35 @@ class _StocktakeConfirmationView extends StatelessWidget {
                               ],
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: color.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              difference > 0 ? '+$difference' : '$difference',
-                              style: TextStyle(
-                                fontFamily: _fontFamily,
-                                color: color,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                          Row(
+                            children: [
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: line.actual == 0
+                                    ? null
+                                    : () => context
+                                          .read<StocktakeCubit>()
+                                          .countChanged(
+                                            entry.$1,
+                                            line.actual - 1,
+                                          ),
+                                icon: const Icon(Icons.remove_circle_outline),
                               ),
-                            ),
+                              Text(
+                                '${line.actual}',
+                                style: TextStyle(
+                                  color: color,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => context
+                                    .read<StocktakeCubit>()
+                                    .countChanged(entry.$1, line.actual + 1),
+                                icon: const Icon(Icons.add_circle_outline),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -171,6 +177,10 @@ class _StocktakeConfirmationView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              if (state.errorMessage != null) ...[
+                Text(state.errorMessage!, style: const TextStyle(color: _red)),
+                const SizedBox(height: 10),
+              ],
               const Text(
                 'Notes (optional)',
                 style: TextStyle(
@@ -217,10 +227,12 @@ class _StocktakeConfirmationView extends StatelessWidget {
               child: SizedBox(
                 height: 50,
                 child: FilledButton(
-                  onPressed: context.read<StocktakeCubit>().confirm,
+                  onPressed: state.isSubmitting || state.lines.isEmpty
+                      ? null
+                      : context.read<StocktakeCubit>().confirm,
                   style: FilledButton.styleFrom(backgroundColor: _blue),
-                  child: const Text(
-                    'Confirm',
+                  child: Text(
+                    state.isSubmitting ? 'Saving…' : 'Confirm',
                     style: TextStyle(
                       fontFamily: _fontFamily,
                       fontWeight: FontWeight.w700,

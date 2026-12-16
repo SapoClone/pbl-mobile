@@ -4,59 +4,6 @@ import '../../core/api/api_parsing.dart';
 import '../../core/api/api_service.dart';
 import 'customer_management_state.dart';
 
-const _demoCustomers = [
-  CustomerItem(
-    id: 'CUS001',
-    name: 'Alex Morgan',
-    phone: '+1 202 555 0101',
-    email: 'alex.morgan@example.com',
-    tier: CustomerTier.vip,
-    totalSpent: 12500000,
-    orderCount: 24,
-    points: 1250,
-  ),
-  CustomerItem(
-    id: 'CUS002',
-    name: 'Emma Wilson',
-    phone: '+1 202 555 0102',
-    email: 'emma.wilson@example.com',
-    tier: CustomerTier.member,
-    totalSpent: 4800000,
-    orderCount: 11,
-    points: 480,
-  ),
-  CustomerItem(
-    id: 'CUS003',
-    name: 'Noah Brown',
-    phone: '+1 202 555 0103',
-    email: 'noah.brown@example.com',
-    tier: CustomerTier.retail,
-    totalSpent: 950000,
-    orderCount: 3,
-    points: 95,
-  ),
-  CustomerItem(
-    id: 'CUS004',
-    name: 'Olivia Davis',
-    phone: '+1 202 555 0104',
-    email: 'olivia.davis@example.com',
-    tier: CustomerTier.vip,
-    totalSpent: 9800000,
-    orderCount: 18,
-    points: 980,
-  ),
-  CustomerItem(
-    id: 'CUS005',
-    name: 'Liam Taylor',
-    phone: '+1 202 555 0105',
-    email: 'liam.taylor@example.com',
-    tier: CustomerTier.member,
-    totalSpent: 3200000,
-    orderCount: 8,
-    points: 320,
-  ),
-];
-
 class CustomerManagementCubit extends Cubit<CustomerManagementState> {
   CustomerManagementCubit({ApiService? apiService})
     : _apiService = apiService,
@@ -73,22 +20,29 @@ class CustomerManagementCubit extends Cubit<CustomerManagementState> {
     );
 
     if (_apiService != null) {
-      emit(
-        state.copyWith(
-          status: CustomerManagementStatus.success,
-          customers: _demoCustomers,
-          clearError: true,
-        ),
-      );
       try {
-        final response = await _apiService.getCustomers();
-        final customers = apiItems(response)
+        final rawCustomers = <Map<String, dynamic>>[];
+        var page = 1;
+        var totalPages = 1;
+        do {
+          final response = await _apiService.getCustomers(
+            page: page,
+            limit: 100,
+          );
+          rawCustomers.addAll(apiItems(response));
+          final pagination = apiMap(response['pagination']);
+          totalPages = apiNumber(pagination, ['totalPages'], page).toInt();
+          page++;
+        } while (page <= totalPages);
+
+        final customers = rawCustomers
             .map((raw) {
+              final group = apiMap(raw['group'] ?? raw['customerGroup']);
               final tierText = apiString(raw, [
                 'membershipTier',
                 'tier',
                 'groupName',
-              ]).toLowerCase();
+              ], apiString(group, ['code', 'name'])).toLowerCase();
               final tier = tierText.contains('vip')
                   ? CustomerTier.vip
                   : tierText.contains('member')
@@ -96,8 +50,8 @@ class CustomerManagementCubit extends Cubit<CustomerManagementState> {
                   : CustomerTier.retail;
               return CustomerItem(
                 id: apiString(raw, ['id', 'code']),
-                name: apiString(raw, ['fullName', 'name']),
-                phone: apiString(raw, ['phone']),
+                name: apiString(raw, ['fullName', 'name'], 'Unknown customer'),
+                phone: apiString(raw, ['phone', 'phoneMasked']),
                 email: apiString(raw, ['email']),
                 tier: tier,
                 totalSpent: apiNumber(raw, [
@@ -112,38 +66,27 @@ class CustomerManagementCubit extends Cubit<CustomerManagementState> {
               );
             })
             .toList(growable: false);
-        final mergedCustomers = customers.length >= _demoCustomers.length
-            ? customers
-            : [
-                ...customers,
-                ..._demoCustomers.where(
-                  (demo) =>
-                      customers.every((customer) => customer.id != demo.id),
-                ),
-              ];
         emit(
           state.copyWith(
             status: CustomerManagementStatus.success,
-            customers: mergedCustomers,
+            customers: customers,
           ),
         );
-      } catch (_) {
+      } catch (error) {
         emit(
           state.copyWith(
-            status: CustomerManagementStatus.success,
-            customers: _demoCustomers,
-            clearError: true,
+            status: CustomerManagementStatus.failure,
+            errorMessage: apiError(error),
           ),
         );
       }
       return;
     }
 
-    await Future<void>.delayed(const Duration(milliseconds: 300));
     emit(
       state.copyWith(
-        status: CustomerManagementStatus.success,
-        customers: _demoCustomers,
+        status: CustomerManagementStatus.failure,
+        errorMessage: 'Customer API is not configured.',
       ),
     );
   }

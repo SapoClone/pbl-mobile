@@ -70,13 +70,33 @@ class _InventoryAlertView extends StatelessWidget {
               : RefreshIndicator(
                   color: _blue,
                   onRefresh: context.read<InventoryAlertCubit>().loadAlerts,
-                  child: ListView.separated(
+                  child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(14),
-                    itemCount: state.alerts.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) =>
-                        _AlertCard(item: state.alerts[index]),
+                    children: [
+                      if (state.errorMessage != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            state.errorMessage!,
+                            style: const TextStyle(color: _red),
+                          ),
+                        ),
+                      if (state.alerts.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 32),
+                          child: Center(
+                            child: Text('No low-stock items found.'),
+                          ),
+                        )
+                      else
+                        ...state.alerts.map(
+                          (item) => Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _AlertCard(item: item),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
         );
@@ -109,9 +129,13 @@ class _AlertCard extends StatelessWidget {
             name: '${item.name} - ${item.variant}',
             sku: item.sku,
             warehouse: item.warehouse,
-            quantity: item.currentStock,
+            quantity: item.onHand,
             minimumStock: item.threshold,
-            costPrice: 200000,
+            costPrice: 0,
+            variantId: item.id,
+            warehouseId: item.warehouseId,
+            barcode: item.barcode,
+            reserved: item.reserved,
           ),
         ),
         child: Padding(

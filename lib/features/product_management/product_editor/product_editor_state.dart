@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../product_management_state.dart';
 
-enum ProductEditorStatus { initial, invalid, submitting, success }
+enum ProductEditorStatus { initial, invalid, submitting, success, failure }
 
 class ProductEditorResult extends Equatable {
   const ProductEditorResult(this.product);
@@ -26,6 +26,7 @@ class ProductEditorState extends Equatable {
     this.skuError,
     this.priceError,
     this.stockError,
+    this.errorMessage,
   });
 
   final ProductEditorStatus status;
@@ -39,6 +40,7 @@ class ProductEditorState extends Equatable {
   final String? skuError;
   final String? priceError;
   final String? stockError;
+  final String? errorMessage;
 
   ProductEditorState copyWith({
     ProductEditorStatus? status,
@@ -56,6 +58,8 @@ class ProductEditorState extends Equatable {
     bool clearSkuError = false,
     bool clearPriceError = false,
     bool clearStockError = false,
+    String? errorMessage,
+    bool clearError = false,
   }) {
     return ProductEditorState(
       status: status ?? this.status,
@@ -69,6 +73,7 @@ class ProductEditorState extends Equatable {
       skuError: clearSkuError ? null : skuError ?? this.skuError,
       priceError: clearPriceError ? null : priceError ?? this.priceError,
       stockError: clearStockError ? null : stockError ?? this.stockError,
+      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
 
@@ -85,5 +90,6 @@ class ProductEditorState extends Equatable {
     skuError,
     priceError,
     stockError,
+    errorMessage,
   ];
 }

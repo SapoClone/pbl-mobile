@@ -63,6 +63,17 @@ class _ProductDetailView extends StatelessWidget {
             ),
             actions: [
               IconButton(
+                tooltip: 'Edit product',
+                onPressed: () async {
+                  final saved = await context.pushNamed<bool>(
+                    AppRouteName.productEditor,
+                    extra: product,
+                  );
+                  if (saved == true && context.mounted) context.pop(true);
+                },
+                icon: const Icon(Icons.edit_outlined, color: _blue),
+              ),
+              IconButton(
                 onPressed: () => context.pushNamed(AppRouteName.productScan),
                 icon: const Icon(Icons.qr_code_scanner_rounded, color: _blue),
               ),

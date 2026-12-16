@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common/resources/app_theme.dart';
+import '../../../core/api/api_service.dart';
 import '../../../core/di/di.dart';
 import '../../../navigation/route_const.dart';
 import '../../authentication/data/repository/authentication_repository.dart';
@@ -22,8 +23,18 @@ class StocktakePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = getIt<AuthenticationRepository>();
+    final activeBranches = auth.branches.where(
+      (branch) => branch.name == auth.activeBranch,
+    );
+    final activeBranchId = activeBranches.isEmpty
+        ? null
+        : activeBranches.first.id;
     return BlocProvider(
-      create: (_) => StocktakeCubit(initialWarehouse: auth.activeBranch),
+      create: (_) => StocktakeCubit(
+        apiService: getIt<ApiService>(),
+        initialWarehouse: auth.activeBranch,
+        branchId: auth.canManageMultipleBranches ? null : activeBranchId,
+      )..loadWarehouses(),
       child: const _StocktakeView(),
     );
   }
@@ -76,6 +87,13 @@ class _StocktakeView extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (state.errorMessage != null) ...[
+                Text(
+                  state.errorMessage!,
+                  style: const TextStyle(color: Colors.redAccent),
+                ),
+                const SizedBox(height: 10),
+              ],
               Text(
                 canManageMultipleBranches
                     ? 'Select warehouse'
@@ -85,13 +103,16 @@ class _StocktakeView extends StatelessWidget {
               const SizedBox(height: 8),
               if (canManageMultipleBranches)
                 DropdownButtonFormField<String>(
-                  initialValue: state.warehouse,
+                  key: ValueKey(state.warehouseId),
+                  initialValue: state.warehouseId.isEmpty
+                      ? null
+                      : state.warehouseId,
                   decoration: _inputDecoration(),
-                  items: const ['Downtown', 'Westside', 'Riverside']
+                  items: state.warehouses
                       .map(
                         (warehouse) => DropdownMenuItem(
-                          value: warehouse,
-                          child: Text(warehouse),
+                          value: warehouse.id,
+                          child: Text(warehouse.name),
                         ),
                       )
                       .toList(),
@@ -196,12 +217,21 @@ class _StocktakeView extends StatelessWidget {
               child: SizedBox(
                 height: 50,
                 child: FilledButton(
-                  onPressed: () =>
-                      context.pushNamed(AppRouteName.stocktakeConfirmation),
+                  onPressed: state.isLoading || state.isSubmitting
+                      ? null
+                      : () async {
+                          final cubit = context.read<StocktakeCubit>();
+                          if (await cubit.startStocktake() && context.mounted) {
+                            await context.pushNamed(
+                              AppRouteName.stocktakeConfirmation,
+                              extra: cubit,
+                            );
+                          }
+                        },
                   style: FilledButton.styleFrom(backgroundColor: _blue),
-                  child: const Text(
-                    'Start stocktake',
-                    style: TextStyle(
+                  child: Text(
+                    state.isSubmitting ? 'Starting…' : 'Start stocktake',
+                    style: const TextStyle(
                       fontFamily: _fontFamily,
                       fontWeight: FontWeight.w700,
                     ),

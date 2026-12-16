@@ -200,6 +200,7 @@ class _StatusCard extends StatelessWidget {
       (OrderFilter.newOrder, 'New'),
       (OrderFilter.processing, 'Processing'),
       (OrderFilter.completed, 'Completed'),
+      (OrderFilter.cancelled, 'Cancelled'),
     ];
     return _WhiteCard(
       child: Column(

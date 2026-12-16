@@ -51,7 +51,7 @@ class _CustomerManagementView extends StatelessWidget {
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
-            title: const Column(
+            title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -65,8 +65,8 @@ class _CustomerManagementView extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '12 customers today',
-                  style: TextStyle(
+                  '${state.customers.length} customers',
+                  style: const TextStyle(
                     fontFamily: _fontFamily,
                     color: _textSecondary,
                     fontSize: 11,
@@ -123,6 +123,13 @@ class _CustomerManagementView extends StatelessWidget {
                       const SizedBox(height: 12),
                       _CustomerFilters(selected: state.selectedFilter),
                       const SizedBox(height: 12),
+                      if (state.errorMessage != null) ...[
+                        Text(
+                          state.errorMessage!,
+                          style: const TextStyle(color: Colors.redAccent),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       if (state.visibleCustomers.isEmpty)
                         const _EmptyCustomers()
                       else

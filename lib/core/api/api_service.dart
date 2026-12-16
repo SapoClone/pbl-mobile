@@ -24,6 +24,21 @@ abstract class ApiService {
   @POST(ApiEndpoints.register)
   Future<void> register({@Body() required RegisterBody body});
 
+  @Extra({requiresAuthKey: false})
+  @POST(ApiEndpoints.forgotPassword)
+  Future<Map<String, dynamic>> forgotPassword({
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @Extra({requiresAuthKey: false})
+  @POST(ApiEndpoints.resetPassword)
+  Future<Map<String, dynamic>> resetPassword({
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @POST(ApiEndpoints.changePassword)
+  Future<void> changePassword({@Body() required Map<String, dynamic> body});
+
   @POST(ApiEndpoints.logout)
   Future<void> logout();
 
@@ -62,8 +77,37 @@ abstract class ApiService {
     @Query('status') String? status,
   });
 
+  @GET(ApiEndpoints.skuMappings)
+  Future<List<dynamic>> getSkuMappings();
+
   @GET('${ApiEndpoints.products}/{id}')
   Future<Map<String, dynamic>> getProduct(@Path('id') String id);
+
+  @POST(ApiEndpoints.products)
+  Future<Map<String, dynamic>> createProduct({
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @PATCH('${ApiEndpoints.products}/{id}')
+  Future<Map<String, dynamic>> updateProduct(
+    @Path('id') String id, {
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @DELETE('${ApiEndpoints.products}/{id}')
+  Future<void> deleteProduct(@Path('id') String id);
+
+  @PATCH('${ApiEndpoints.products}/{id}/status')
+  Future<Map<String, dynamic>> updateProductStatus(
+    @Path('id') String id, {
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @PATCH('${ApiEndpoints.productVariants}/{id}')
+  Future<Map<String, dynamic>> updateVariant(
+    @Path('id') String id, {
+    @Body() required Map<String, dynamic> body,
+  });
 
   @GET('${ApiEndpoints.productAttributes}/{id}/attributes')
   Future<Map<String, dynamic>> getProductAttributes(@Path('id') String id);
@@ -74,6 +118,12 @@ abstract class ApiService {
     @Query('limit') int limit = 100,
     @Query('level') String? level,
     @Query('branchId') String? branchId,
+  });
+
+  @GET(ApiEndpoints.stockLookup)
+  Future<Map<String, dynamic>> lookupStock({
+    @Query('branchId') required String branchId,
+    @Query('code') required String code,
   });
 
   @GET(ApiEndpoints.stockSummary)
@@ -88,6 +138,41 @@ abstract class ApiService {
     @Query('warehouseId') String? warehouseId,
   });
 
+  @POST(ApiEndpoints.stocktakes)
+  Future<Map<String, dynamic>> createStocktake({
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @GET(ApiEndpoints.warehouses)
+  Future<List<dynamic>> getWarehouses({
+    @Query('kind') String? kind,
+    @Query('branchId') String? branchId,
+  });
+
+  @POST(ApiEndpoints.stockReceipts)
+  Future<Map<String, dynamic>> createStockReceipt({
+    @Header('Idempotency-Key') required String idempotencyKey,
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @POST(ApiEndpoints.stockIssues)
+  Future<Map<String, dynamic>> createStockIssue({
+    @Header('Idempotency-Key') required String idempotencyKey,
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @POST('${ApiEndpoints.stocktakes}/{id}/counts')
+  Future<Map<String, dynamic>> recordStocktakeCounts(
+    @Path('id') String id, {
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @POST('${ApiEndpoints.stocktakes}/{id}/approve')
+  Future<Map<String, dynamic>> approveStocktake(
+    @Path('id') String id, {
+    @Body() required Map<String, dynamic> body,
+  });
+
   @GET(ApiEndpoints.orders)
   Future<Map<String, dynamic>> getOrders({
     @Query('page') int page = 1,
@@ -98,11 +183,38 @@ abstract class ApiService {
   @GET('${ApiEndpoints.orders}/{id}')
   Future<Map<String, dynamic>> getOrder(@Path('id') String id);
 
+  @GET('${ApiEndpoints.orders}/{id}/details')
+  Future<Map<String, dynamic>> getOrderDetails(@Path('id') String id);
+
+  @POST('${ApiEndpoints.orders}/{id}/complete')
+  Future<Map<String, dynamic>> completeOrder(
+    @Path('id') String id, {
+    @Body() required Map<String, dynamic> body,
+  });
+
   @GET(ApiEndpoints.customers)
   Future<Map<String, dynamic>> getCustomers({
     @Query('page') int page = 1,
     @Query('limit') int limit = 100,
   });
+
+  @GET(ApiEndpoints.customerSummary)
+  Future<Map<String, dynamic>> getCustomerKpis();
+
+  @GET('${ApiEndpoints.customers}/{id}')
+  Future<Map<String, dynamic>> getCustomer(@Path('id') String id);
+
+  @PATCH('${ApiEndpoints.customers}/{id}')
+  Future<Map<String, dynamic>> updateCustomer(
+    @Path('id') String id, {
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @GET('${ApiEndpoints.customers}/{id}/summary')
+  Future<Map<String, dynamic>> getCustomerSummary(@Path('id') String id);
+
+  @GET('${ApiEndpoints.customers}/{id}/orders')
+  Future<Map<String, dynamic>> getCustomerOrders(@Path('id') String id);
 
   @GET(ApiEndpoints.notifications)
   Future<Map<String, dynamic>> getNotifications({

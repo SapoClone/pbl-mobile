@@ -15,7 +15,7 @@ class BestSellingProduct extends Equatable {
 class HomeState extends Equatable {
   const HomeState({
     this.status = HomeStatus.initial,
-    this.branchName = 'Hai Chau',
+    this.branchName = 'All branches',
     this.todayRevenue = 0,
     this.revenueGrowth = 0,
     this.orderCount = 0,

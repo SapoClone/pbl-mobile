@@ -21,131 +21,97 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
       ),
     );
 
-    if (_apiService != null) {
-      try {
-        final responses = await Future.wait([
-          _apiService.getStockLevels(),
-          _apiService.getStockSummary(),
-        ]);
-        final summary = responses[1];
-        final items = apiItems(responses[0])
-            .map((raw) {
-              final variantId = apiString(raw, ['id', 'variantId', 'skuId']);
-              final branchId = apiString(raw, ['branchId', 'warehouseId']);
-              return InventoryItem(
-                productId: branchId.isEmpty
-                    ? variantId
-                    : '$variantId:$branchId',
-                name: apiString(raw, ['name', 'productName']),
-                sku: apiString(raw, ['sku', 'skuCode']),
-                warehouse: apiString(raw, [
-                  'branchName',
-                  'warehouseName',
-                  'branchId',
-                ]),
-                quantity: apiNumber(raw, ['available', 'onHand']).toInt(),
-                minimumStock: apiNumber(raw, [
-                  'minQuantity',
-                  'minimumStock',
-                ]).toInt(),
-                costPrice: apiNumber(raw, [
-                  'averageCost',
-                  'costPrice',
-                  'unitCost',
-                ]).toInt(),
-              );
-            })
-            .toList(growable: false);
-        emit(
-          state.copyWith(
-            status: InventoryManagementStatus.success,
-            items: items,
-            reportedSkuCount: apiNumber(summary, ['skuCount']).toInt(),
-            reportedLowStockCount: apiNumber(summary, [
-              'belowMinCount',
-              'lowStockCount',
-            ]).toInt(),
-            reportedOutOfStockCount: apiNumber(summary, [
-              'outOfStockCount',
-            ]).toInt(),
-            reportedTotalValue: apiNumber(summary, ['stockValue']).toInt(),
-          ),
-        );
-      } catch (error) {
-        emit(
-          state.copyWith(
-            status: InventoryManagementStatus.failure,
-            errorMessage: apiError(error),
-          ),
-        );
-      }
+    final api = _apiService;
+    if (api == null) {
+      emit(
+        state.copyWith(
+          status: InventoryManagementStatus.failure,
+          errorMessage: 'Inventory API is not configured.',
+        ),
+      );
       return;
     }
 
-    // TODO: Replace mock data with InventoryRepository.
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-    emit(
-      state.copyWith(
-        status: InventoryManagementStatus.success,
-        reportedSkuCount: state.selectedWarehouse == 'All warehouses' ? 256 : 0,
-        reportedLowStockCount: state.selectedWarehouse == 'All warehouses'
-            ? 12
-            : 0,
-        reportedOutOfStockCount: state.selectedWarehouse == 'All warehouses'
-            ? 3
-            : 0,
-        reportedTotalValue: state.selectedWarehouse == 'All warehouses'
-            ? 125000000
-            : 0,
-        items: const [
-          InventoryItem(
-            productId: 'P001-HC',
-            name: 'Basic cotton T-shirt',
-            sku: 'TS-BASIC-WH-M',
-            warehouse: 'Downtown',
-            quantity: 42,
-            minimumStock: 10,
-            costPrice: 95000,
-          ),
-          InventoryItem(
-            productId: 'P002-HC',
-            name: 'Straight fit jeans',
-            sku: 'JN-ST-BL-30',
-            warehouse: 'Downtown',
-            quantity: 7,
-            minimumStock: 10,
-            costPrice: 265000,
-          ),
-          InventoryItem(
-            productId: 'P003-HC',
-            name: 'Floral midi dress',
-            sku: 'DR-MIDI-FL-S',
-            warehouse: 'Downtown',
-            quantity: 0,
-            minimumStock: 5,
-            costPrice: 310000,
-          ),
-          InventoryItem(
-            productId: 'P004-TK',
-            name: 'Oxford long-sleeve shirt',
-            sku: 'SH-OXF-NV-L',
-            warehouse: 'Westside',
-            quantity: 18,
-            minimumStock: 8,
-            costPrice: 220000,
-          ),
-          InventoryItem(
-            productId: 'P005-ST',
-            name: 'Canvas tote bag',
-            sku: 'BG-TOTE-BG',
-            warehouse: 'Riverside',
-            quantity: 5,
-            minimumStock: 8,
-            costPrice: 72000,
-          ),
-        ],
-      ),
-    );
+    try {
+      final responses = await Future.wait([
+        api.getStockLevels(page: 1, limit: 100),
+        api.getStockSummary(),
+      ]);
+      final warehouseRows = await api.getWarehouses(kind: 'BRANCH');
+      final summary = responses[1];
+      final rawStockRows = <Map<String, dynamic>>[...apiItems(responses[0])];
+      final firstPagePagination = apiMap(responses[0]['pagination']);
+      final totalPages = apiNumber(firstPagePagination, [
+        'totalPages',
+      ], 1).toInt();
+      for (var page = 2; page <= totalPages; page++) {
+        final response = await api.getStockLevels(page: page, limit: 100);
+        rawStockRows.addAll(apiItems(response));
+      }
+
+      final warehouseByBranch = <String, String>{
+        for (final warehouse in apiItems({'data': warehouseRows}))
+          apiString(warehouse, ['branchId']): apiString(warehouse, ['id']),
+      };
+      final branchNameById = <String, String>{
+        for (final branch in apiItems({'data': summary['byBranch']}))
+          apiString(branch, ['branchId']): apiString(branch, ['branchName']),
+      };
+      final items = rawStockRows
+          .map((raw) {
+            final branchId = apiString(raw, ['branchId', 'warehouseId']);
+            final variantId = apiString(raw, ['variantId', 'skuId', 'id']);
+            return InventoryItem(
+              productId: branchId.isEmpty ? variantId : '$variantId:$branchId',
+              name: apiString(raw, ['name', 'productName'], 'Unnamed product'),
+              sku: apiString(raw, ['sku', 'skuCode']),
+              warehouse: apiString(raw, [
+                'branchName',
+                'warehouseName',
+              ], branchNameById[branchId] ?? branchId),
+              quantity: apiNumber(raw, ['onHand', 'available']).toInt(),
+              minimumStock: apiNumber(raw, [
+                'minQuantity',
+                'minimumStock',
+              ]).toInt(),
+              costPrice: apiNumber(raw, [
+                'averageCost',
+                'costPrice',
+                'unitCost',
+              ]).toInt(),
+              variantId: variantId,
+              warehouseId: apiString(raw, [
+                'warehouseId',
+              ], warehouseByBranch[branchId] ?? ''),
+              barcode: apiString(raw, ['barcode']),
+              reserved: apiNumber(raw, ['reserved']).toInt(),
+            );
+          })
+          .toList(growable: false);
+
+      emit(
+        state.copyWith(
+          status: InventoryManagementStatus.success,
+          items: items,
+          reportedSkuCount: apiNumber(summary, ['skuCount']).toInt(),
+          reportedLowStockCount: apiNumber(summary, [
+            'belowMinCount',
+            'lowStockCount',
+          ]).toInt(),
+          reportedOutOfStockCount: apiNumber(summary, [
+            'outOfStockCount',
+          ]).toInt(),
+          reportedTotalValue: apiNumber(summary, ['stockValue']).toInt(),
+        ),
+      );
+    } catch (error) {
+      emit(
+        state.copyWith(
+          status: InventoryManagementStatus.failure,
+          errorMessage: apiError(error),
+        ),
+      );
+    }
   }
 
   void searchChanged(String value) {
@@ -184,12 +150,16 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
     emit(state.copyWith(adjustmentNote: value));
   }
 
-  bool submitAdjustment() {
+  Future<bool> submitAdjustment() async {
     final itemIndex = state.items.indexWhere(
       (item) => item.productId == state.adjustmentItemId,
     );
     final quantity = int.tryParse(state.adjustmentQuantity.trim());
-    if (itemIndex == -1 || quantity == null || quantity <= 0) {
+    if (itemIndex == -1 ||
+        quantity == null ||
+        quantity < 0 ||
+        (quantity == 0 &&
+            state.adjustmentType != StockAdjustmentType.correction)) {
       emit(state.copyWith(adjustmentError: 'Enter a quantity greater than 0.'));
       return false;
     }
@@ -209,15 +179,110 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
       return false;
     }
 
-    final items = [...state.items];
-    items[itemIndex] = current.copyWith(quantity: updatedQuantity);
+    if (_apiService == null) {
+      final items = [...state.items];
+      items[itemIndex] = current.copyWith(quantity: updatedQuantity);
+      emit(
+        state.copyWith(
+          items: items,
+          clearAdjustmentItem: true,
+          clearAdjustmentError: true,
+        ),
+      );
+      return true;
+    }
+    if ((current.warehouseId ?? '').isEmpty ||
+        (current.variantId ?? '').isEmpty) {
+      emit(
+        state.copyWith(adjustmentError: 'This stock row cannot be adjusted.'),
+      );
+      return false;
+    }
     emit(
       state.copyWith(
-        items: items,
-        clearAdjustmentItem: true,
+        status: InventoryManagementStatus.loading,
         clearAdjustmentError: true,
       ),
     );
-    return true;
+    try {
+      final qty = quantity.toString();
+      final idempotencyKey =
+          'mobile-stock-${DateTime.now().microsecondsSinceEpoch}';
+      switch (state.adjustmentType) {
+        case StockAdjustmentType.stockIn:
+          await _apiService.createStockReceipt(
+            idempotencyKey: idempotencyKey,
+            body: {
+              'warehouseId': current.warehouseId,
+              'sourceType': 'ADJUSTMENT',
+              'autoPost': true,
+              'items': [
+                {
+                  'skuId': current.variantId,
+                  'qty': qty,
+                  'unitCost': current.costPrice,
+                },
+              ],
+            },
+          );
+          break;
+        case StockAdjustmentType.stockOut:
+          await _apiService.createStockIssue(
+            idempotencyKey: idempotencyKey,
+            body: {
+              'warehouseId': current.warehouseId,
+              'reasonCode': 'MANUAL_WITHDRAWAL',
+              'autoPost': true,
+              'items': [
+                {'skuId': current.variantId, 'qty': qty},
+              ],
+            },
+          );
+          break;
+        case StockAdjustmentType.correction:
+          final stocktake = apiMap(
+            await _apiService.createStocktake(
+              body: {
+                'warehouseId': current.warehouseId,
+                'skuIds': [current.variantId],
+                'note': state.adjustmentNote,
+              },
+            ),
+          );
+          final stocktakeId = apiString(
+            apiMap(stocktake['data'] ?? stocktake),
+            ['id'],
+          );
+          await _apiService.recordStocktakeCounts(
+            stocktakeId,
+            body: {
+              'counts': [
+                {'skuId': current.variantId, 'countedQty': qty},
+              ],
+            },
+          );
+          await _apiService.approveStocktake(
+            stocktakeId,
+            body: {
+              if (state.adjustmentNote.trim().isNotEmpty)
+                'note': state.adjustmentNote.trim(),
+            },
+          );
+          break;
+      }
+      await loadInventory();
+      emit(
+        state.copyWith(clearAdjustmentItem: true, clearAdjustmentError: true),
+      );
+      return true;
+    } catch (error) {
+      emit(
+        state.copyWith(
+          status: InventoryManagementStatus.failure,
+          adjustmentError: apiError(error),
+        ),
+      );
+      return false;
+    }
   }
 }

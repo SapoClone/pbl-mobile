@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../common/resources/app_theme.dart';
+import '../../../core/api/api_service.dart';
+import '../../../core/di/di.dart';
 import '../customer_management_state.dart';
 import 'customer_detail_cubit.dart';
 import 'customer_detail_state.dart';
@@ -26,7 +28,9 @@ class CustomerDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => CustomerDetailCubit(customer),
+      create: (_) =>
+          CustomerDetailCubit(customer, apiService: getIt<ApiService>())
+            ..load(),
       child: const _CustomerDetailView(),
     );
   }
@@ -65,90 +69,105 @@ class _CustomerDetailView extends StatelessWidget {
               ),
             ],
           ),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
-            children: [
-              _ProfileCard(customer: customer),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: _MetricCard(
-                      label: 'Total spent',
-                      value:
-                          'VND ${NumberFormat.compact(locale: 'en').format(customer.totalSpent)}',
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _MetricCard(
-                      label: 'Orders',
-                      value: '${customer.orderCount}',
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _MetricCard(
-                      label: 'Points',
-                      value: '${customer.points}',
-                    ),
-                  ),
-                ],
-              ),
-              if (state.savedNote != null) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: _border),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          body: state.status == CustomerDetailStatus.loading
+              ? const Center(child: CircularProgressIndicator(color: _blue))
+              : state.status == CustomerDetailStatus.failure
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.note_alt_outlined,
-                        color: _orange,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          state.savedNote!,
-                          style: const TextStyle(
-                            fontFamily: _fontFamily,
-                            color: _textPrimary,
-                            fontSize: 13,
-                          ),
-                        ),
+                      Text(state.errorMessage ?? 'Unable to load customer.'),
+                      TextButton(
+                        onPressed: context.read<CustomerDetailCubit>().load,
+                        child: const Text('Retry'),
                       ),
                     ],
                   ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              const Text('Purchase history', style: _sectionTitle),
-              const SizedBox(height: 9),
-              _OrderHistoryCard(orders: state.orders),
-              const SizedBox(height: 18),
-              SizedBox(
-                height: 48,
-                child: FilledButton(
-                  onPressed: () => _showNoteSheet(context),
-                  style: FilledButton.styleFrom(backgroundColor: _blue),
-                  child: const Text(
-                    'Add note',
-                    style: TextStyle(
-                      fontFamily: _fontFamily,
-                      fontWeight: FontWeight.w700,
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+                  children: [
+                    _ProfileCard(customer: customer),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: _MetricCard(
+                            label: 'Total spent',
+                            value:
+                                'VND ${NumberFormat.compact(locale: 'en').format(customer.totalSpent)}',
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _MetricCard(
+                            label: 'Orders',
+                            value: '${customer.orderCount}',
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _MetricCard(
+                            label: 'Points',
+                            value: '${customer.points}',
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                    if (state.savedNote != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(color: _border),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.note_alt_outlined,
+                              color: _orange,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                state.savedNote!,
+                                style: const TextStyle(
+                                  fontFamily: _fontFamily,
+                                  color: _textPrimary,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    const Text('Purchase history', style: _sectionTitle),
+                    const SizedBox(height: 9),
+                    _OrderHistoryCard(orders: state.orders),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: () => _showNoteSheet(context),
+                        style: FilledButton.styleFrom(backgroundColor: _blue),
+                        child: const Text(
+                          'Add note',
+                          style: TextStyle(
+                            fontFamily: _fontFamily,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
         );
       },
     );
@@ -243,8 +262,10 @@ class _NoteSheet extends StatelessWidget {
                 width: double.infinity,
                 height: 48,
                 child: FilledButton(
-                  onPressed: () {
-                    if (cubit.saveNote()) Navigator.pop(context, true);
+                  onPressed: () async {
+                    if (await cubit.saveNoteRemotely() && context.mounted) {
+                      Navigator.pop(context, true);
+                    }
                   },
                   style: FilledButton.styleFrom(backgroundColor: _blue),
                   child: const Text('Save note'),

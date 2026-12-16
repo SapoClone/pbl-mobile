@@ -71,7 +71,7 @@ class _InventoryOverviewView extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Updated just now',
+                  'Live inventory data',
                   style: TextStyle(
                     fontFamily: _fontFamily,
                     color: _textSecondary,
@@ -101,6 +101,13 @@ class _InventoryOverviewView extends StatelessWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
                     children: [
+                      if (state.errorMessage != null) ...[
+                        Text(
+                          state.errorMessage!,
+                          style: const TextStyle(color: _red),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       _InventoryTotalCard(value: state.skuCount),
                       const SizedBox(height: 12),
                       Row(
@@ -154,62 +161,6 @@ class _InventoryOverviewView extends StatelessWidget {
       },
     );
   }
-}
-
-// ignore: unused_element
-class _BranchDropdown extends StatelessWidget {
-  const _BranchDropdown({required this.value});
-
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return DropdownButtonFormField<String>(
-      initialValue: value,
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-          borderSide: const BorderSide(color: _border),
-        ),
-      ),
-      items: const ['All warehouses', 'Downtown', 'Westside', 'Riverside']
-          .map((branch) => DropdownMenuItem(value: branch, child: Text(branch)))
-          .toList(),
-      onChanged: (value) {
-        if (value != null) {
-          context.read<InventoryManagementCubit>().warehouseChanged(value);
-        }
-      },
-    );
-  }
-}
-
-// ignore: unused_element
-class _LockedBranch extends StatelessWidget {
-  const _LockedBranch({required this.value});
-
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-      border: Border.all(color: _border),
-    ),
-    child: Row(
-      children: [
-        const Icon(Icons.location_on_outlined, color: _blue, size: 19),
-        const SizedBox(width: 8),
-        Text(value, style: _labelStyle),
-      ],
-    ),
-  );
 }
 
 class _InventoryTotalCard extends StatelessWidget {
@@ -337,11 +288,21 @@ class _BranchStockCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const branches = [
-      ('Hai Chau', 0.82),
-      ('Thanh Khe', 0.52),
-      ('Son Tra', 0.26),
-    ];
+    final unitsByBranch = <String, int>{};
+    for (final item in items) {
+      unitsByBranch.update(
+        item.warehouse,
+        (units) => units + item.quantity,
+        ifAbsent: () => item.quantity,
+      );
+    }
+    final branches = unitsByBranch.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final totalUnits = branches.fold<int>(
+      0,
+      (total, branch) => total + branch.value,
+    );
+    const colors = [_blue, _green, _red, _orange];
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -354,33 +315,34 @@ class _BranchStockCard extends StatelessWidget {
         children: [
           const Text('Inventory by branch', style: _labelStyle),
           const SizedBox(height: 15),
-          ...branches.map(
-            (branch) => Padding(
+          if (branches.isEmpty)
+            const Text('No branch stock data available.', style: _labelStyle),
+          ...branches.indexed.map((entry) {
+            final (index, branch) = entry;
+            final share = totalUnits == 0 ? 0.0 : branch.value / totalUnits;
+            final color = colors[index % colors.length];
+            return Padding(
               padding: const EdgeInsets.only(bottom: 14),
               child: Column(
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(branch.$1)),
-                      Text('${(branch.$2 * 100).round()}%', style: _labelStyle),
+                      Expanded(child: Text(branch.key)),
+                      Text('${branch.value} units', style: _labelStyle),
                     ],
                   ),
                   const SizedBox(height: 6),
                   LinearProgressIndicator(
-                    value: branch.$2,
+                    value: share,
                     minHeight: 7,
                     borderRadius: BorderRadius.circular(5),
-                    color: branch.$1 == 'Hai Chau'
-                        ? _blue
-                        : branch.$1 == 'Thanh Khe'
-                        ? _green
-                        : _red,
+                    color: color,
                     backgroundColor: _border,
                   ),
                 ],
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
     );

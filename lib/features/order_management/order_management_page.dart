@@ -201,6 +201,7 @@ class _OrderFilters extends StatelessWidget {
       (OrderFilter.newOrder, 'New'),
       (OrderFilter.processing, 'Processing'),
       (OrderFilter.completed, 'Completed'),
+      (OrderFilter.cancelled, 'Cancelled'),
     ];
 
     return SingleChildScrollView(
@@ -298,8 +299,7 @@ class _OrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = _statusStyle(order.status);
     return InkWell(
-      onTap: () =>
-          context.pushNamed(AppRouteName.orderDetail, extra: order.code),
+      onTap: () => context.pushNamed(AppRouteName.orderDetail, extra: order),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(14),
