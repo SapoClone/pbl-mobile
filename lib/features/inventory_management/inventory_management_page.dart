@@ -30,9 +30,8 @@ class InventoryManagementPage extends StatelessWidget {
     final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
       create: (_) => InventoryManagementCubit(
-        initialWarehouse: auth.canManageMultipleBranches
-            ? 'All warehouses'
-            : auth.activeBranch,
+        initialWarehouse: auth.activeBranchName,
+        branchId: auth.activeBranchId,
         apiService: getIt<ApiService>(),
       )..loadInventory(),
       child: const _InventoryOverviewView(),
@@ -57,10 +56,10 @@ class _InventoryOverviewView extends StatelessWidget {
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
-            title: const Column(
+            title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Inventory',
                   style: TextStyle(
                     fontFamily: _fontFamily,
@@ -71,8 +70,8 @@ class _InventoryOverviewView extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Live inventory data',
-                  style: TextStyle(
+                  state.selectedWarehouse,
+                  style: const TextStyle(
                     fontFamily: _fontFamily,
                     color: _textSecondary,
                     fontSize: 11,

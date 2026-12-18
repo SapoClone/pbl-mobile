@@ -120,6 +120,13 @@ abstract class ApiService {
     @Query('branchId') String? branchId,
   });
 
+  @GET(ApiEndpoints.stockLots)
+  Future<Map<String, dynamic>> getStockLots({
+    @Query('page') int page = 1,
+    @Query('limit') int limit = 100,
+    @Query('branchId') String? branchId,
+  });
+
   @GET(ApiEndpoints.stockLookup)
   Future<Map<String, dynamic>> lookupStock({
     @Query('branchId') required String branchId,
@@ -256,6 +263,7 @@ abstract class ApiService {
     @Query('to') String? to,
     @Query('branchId') String? branchId,
     @Query('limit') int limit = 5,
+    @Query('sortBy') String? sortBy,
   });
 
   @GET(ApiEndpoints.salesReport)
@@ -270,12 +278,14 @@ abstract class ApiService {
     @Query('from') required String from,
     @Query('to') required String to,
     @Query('limit') int limit = 5,
+    @Query('branchId') String? branchId,
   });
 
   @GET(ApiEndpoints.salesByChannel)
   Future<Map<String, dynamic>> getSalesByChannel({
     @Query('from') required String from,
     @Query('to') required String to,
+    @Query('branchId') String? branchId,
   });
 
   @GET(ApiEndpoints.salesByBranch)

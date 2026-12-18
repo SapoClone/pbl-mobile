@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -29,9 +30,8 @@ class InventoryListPage extends StatelessWidget {
     final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
       create: (_) => InventoryManagementCubit(
-        initialWarehouse: auth.canManageMultipleBranches
-            ? 'All warehouses'
-            : auth.activeBranch,
+        initialWarehouse: auth.activeBranchName,
+        branchId: auth.activeBranchId,
         apiService: getIt<ApiService>(),
       )..loadInventory(),
       child: const _InventoryListView(),
@@ -55,14 +55,27 @@ class _InventoryListView extends StatelessWidget {
               onPressed: () => context.pop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
-            title: const Text(
-              'Inventory list',
-              style: TextStyle(
-                fontFamily: _fontFamily,
-                color: _textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Inventory list',
+                  style: TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  state.selectedWarehouse,
+                  style: const TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _textSecondary,
+                    fontSize: 10,
+                  ),
+                ),
+              ],
             ),
             actions: [
               IconButton(
@@ -187,6 +200,19 @@ class _InventoryTile extends StatelessWidget {
                         color: _textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      item.receivedAt == null
+                          ? 'Received date unavailable'
+                          : '${item.receivedDateLabel}: ${DateFormat('dd/MM/yyyy').format(item.receivedAt!)}${item.sourceCode == null ? '' : ' · ${item.sourceCode}'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: _fontFamily,
+                        color: _textSecondary,
+                        fontSize: 10,
                       ),
                     ),
                     const SizedBox(height: 3),

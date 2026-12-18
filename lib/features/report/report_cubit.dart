@@ -6,11 +6,13 @@ import '../../core/api/api_service.dart';
 import 'report_state.dart';
 
 class ReportCubit extends Cubit<ReportState> {
-  ReportCubit({ApiService? apiService})
-    : _apiService = apiService,
+  ReportCubit({String? branchId, ApiService? apiService})
+    : _branchId = branchId,
+      _apiService = apiService,
       super(const ReportState());
 
   final ApiService? _apiService;
+  final String? _branchId;
 
   Future<void> load({
     ReportPeriod? period,
@@ -47,16 +49,17 @@ class ReportCubit extends Cubit<ReportState> {
     final to = DateFormat('yyyy-MM-dd').format(range.$2);
     try {
       final chartResponse = selected == ReportPeriod.today
-          ? apiService.getHourlySalesSummary(date: from)
+          ? apiService.getHourlySalesSummary(date: from, branchId: _branchId)
           : apiService.getDashboardRevenueTrend(
               from: from,
               to: to,
               granularity: 'DAY',
+              branchId: _branchId,
             );
       final responses = await Future.wait([
-        apiService.getSalesReport(from: from, to: to),
-        apiService.getSalesByProduct(from: from, to: to),
-        apiService.getSalesByChannel(from: from, to: to),
+        apiService.getSalesReport(from: from, to: to, branchId: _branchId),
+        apiService.getSalesByProduct(from: from, to: to, branchId: _branchId),
+        apiService.getSalesByChannel(from: from, to: to, branchId: _branchId),
         apiService.getSalesByBranch(from: from, to: to),
         chartResponse,
       ]);
@@ -110,10 +113,7 @@ class ReportCubit extends Cubit<ReportState> {
                 'grossSalesRevenue',
               ]).toInt(),
               orders: apiNumber(row, ['orderCount', 'orders']).toInt(),
-              customers: apiNumber(row, [
-                'customerCount',
-                'customers',
-              ]).toInt(),
+              customers: apiNumber(row, ['customerCount', 'customers']).toInt(),
             ),
           )
           .toList(growable: false);
@@ -131,14 +131,13 @@ class ReportCubit extends Cubit<ReportState> {
       final compareOrders = _sumMetric(compareRows, ['orderCount']);
       final salesValues = chartRows
           .map(
-            (row) =>
-                apiNumber(row, [
-                  'netSalesRevenue',
-                  'revenue',
-                  'netRevenue',
-                  'grossSalesRevenue',
-                  'value',
-                ]).toDouble(),
+            (row) => apiNumber(row, [
+              'netSalesRevenue',
+              'revenue',
+              'netRevenue',
+              'grossSalesRevenue',
+              'value',
+            ]).toDouble(),
           )
           .map((value) => value.abs() >= 1000 ? value / 1000000 : value)
           .toList(growable: false);
@@ -168,11 +167,9 @@ class ReportCubit extends Cubit<ReportState> {
                 ).toDouble(),
           orderCount: hourly
               ? chartOrders.toInt()
-              : apiNumber(
-                  orderCountMetric,
-                  ['current'],
-                  apiNumber(summary, ['orderCount', 'totalOrders']),
-                ).toInt(),
+              : apiNumber(orderCountMetric, [
+                  'current',
+                ], apiNumber(summary, ['orderCount', 'totalOrders'])).toInt(),
           orderGrowth: hourly
               ? _growthPercent(chartOrders, compareOrders)
               : apiNumber(
@@ -227,9 +224,8 @@ String _chartLabel(Map<String, dynamic> row, bool hourly) {
 num _sumMetric(Iterable<Map<String, dynamic>> rows, List<String> keys) =>
     rows.fold<num>(0, (sum, row) => sum + apiNumber(row, keys));
 
-double _growthPercent(num current, num previous) => previous <= 0
-    ? 0
-    : ((current - previous) / previous) * 100;
+double _growthPercent(num current, num previous) =>
+    previous <= 0 ? 0 : ((current - previous) / previous) * 100;
 
 (DateTime, DateTime) _dateRange(
   ReportPeriod period,

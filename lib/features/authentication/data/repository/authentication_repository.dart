@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
@@ -48,6 +50,19 @@ class BranchInfo {
   final String name;
 }
 
+extension ActiveBranchScope on AuthenticationRepository {
+  BranchInfo? get activeBranchInfo {
+    for (final branch in branches) {
+      if (branch.name == activeBranch) return branch;
+    }
+    return branches.isEmpty ? null : branches.first;
+  }
+
+  String? get activeBranchId => activeBranchInfo?.id;
+
+  String get activeBranchName => activeBranchInfo?.name ?? activeBranch;
+}
+
 abstract class AuthenticationRepository {
   LocalAccount? get currentAccount;
   bool get canManageMultipleBranches;
@@ -76,6 +91,7 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
   LocalAccount? _currentAccount;
   String _storeName = '';
   List<BranchInfo> _branches = const [];
+  int _branchSelectionVersion = 0;
 
   @override
   LocalAccount? get currentAccount => _currentAccount;
@@ -149,6 +165,9 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
   ]);
 
   Future<void> _hydrateProfile() async {
+    final selectionVersion = _branchSelectionVersion;
+    final selectedBranch = _currentAccount?.branch;
+    final selectedBranchId = await _storageRepository.activeBranchId;
     final account = await _apiService.getAccount();
     var tenant = <String, dynamic>{};
     var branchResponse = <String, dynamic>{};
@@ -177,11 +196,34 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
               .toList(growable: false)
         : const [];
     _storeName = normalizeApiText(tenant['name']?.toString() ?? '');
+    final latestBranch = _currentAccount?.branch;
+    final branchNameToPreserve = _branchSelectionVersion != selectionVersion
+        ? latestBranch
+        : selectedBranch;
+    final persistedBranch = _branches.where(
+      (item) =>
+          _branchSelectionVersion == selectionVersion &&
+          item.id == selectedBranchId,
+    );
+    final currentBranch = _branches.where(
+      (item) => item.name == branchNameToPreserve,
+    );
+    final selectedBranchInfo = persistedBranch.isNotEmpty
+        ? persistedBranch.first
+        : currentBranch.isNotEmpty
+        ? currentBranch.first
+        : _branches.isEmpty
+        ? null
+        : _branches.first;
+    final branch = selectedBranchInfo?.name ?? '';
+    if (selectedBranchInfo != null) {
+      await _storageRepository.storeActiveBranchId(selectedBranchInfo.id);
+    }
     _currentAccount = LocalAccount(
       email: account['email']?.toString() ?? '',
       name: normalizeApiText(account['name']?.toString() ?? ''),
       role: LocalUserRole.storeOwner,
-      branch: _branches.isEmpty ? '' : _branches.first.name,
+      branch: branch,
     );
   }
 
@@ -299,5 +341,8 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
       return;
     }
     _currentAccount = account.copyWith(branch: branch);
+    _branchSelectionVersion++;
+    final selected = _branches.firstWhere((item) => item.name == branch);
+    unawaited(_storageRepository.storeActiveBranchId(selected.id));
   }
 }

@@ -5,11 +5,18 @@ import '../../core/api/api_service.dart';
 import 'product_management_state.dart';
 
 class ProductManagementCubit extends Cubit<ProductManagementState> {
-  ProductManagementCubit({ApiService? apiService})
-    : _apiService = apiService,
-      super(const ProductManagementState());
+  ProductManagementCubit({
+    String? branchId,
+    String branchName = '',
+    ApiService? apiService,
+  }) : _branchId = branchId,
+       _branchName = branchName,
+       _apiService = apiService,
+       super(const ProductManagementState());
 
   final ApiService? _apiService;
+  final String? _branchId;
+  final String _branchName;
 
   Future<void> loadProducts() async {
     emit(
@@ -20,7 +27,7 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
       try {
         final responses = await Future.wait([
           _apiService.getProductVariants(),
-          _apiService.getStockLevels(),
+          _apiService.getStockLevels(branchId: _branchId),
         ]);
         final stockBySku = <String, int>{};
         for (final row in apiItems(responses[1])) {
@@ -36,6 +43,72 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
           productVariantRows.addAll(
             apiItems(await _apiService.getProductVariants(page: page)),
           );
+        }
+        final branchNames = <String, String>{};
+        if (_branchId != null && _branchName.isNotEmpty) {
+          branchNames[_branchId] = _branchName;
+        }
+        try {
+          final summary = await _apiService.getStockSummary(
+            branchId: _branchId,
+          );
+          for (final branch in apiItems({'data': summary['byBranch']})) {
+            branchNames[apiString(branch, ['branchId'])] = apiString(branch, [
+              'branchName',
+            ]);
+          }
+        } catch (_) {
+          // Lot details can still use branch IDs when summary access is missing.
+        }
+        final rawLotRows = <Map<String, dynamic>>[];
+        var lotHistoryLoaded = false;
+        try {
+          final firstLotPage = await _apiService.getStockLots(
+            page: 1,
+            limit: 100,
+            branchId: _branchId,
+          );
+          lotHistoryLoaded = true;
+          rawLotRows.addAll(apiItems(firstLotPage));
+          final lotPagination = apiMap(firstLotPage['pagination']);
+          final lotTotalPages = apiNumber(lotPagination, [
+            'totalPages',
+          ], 1).toInt();
+          for (var page = 2; page <= lotTotalPages; page++) {
+            rawLotRows.addAll(
+              apiItems(
+                await _apiService.getStockLots(
+                  page: page,
+                  limit: 100,
+                  branchId: _branchId,
+                ),
+              ),
+            );
+          }
+        } catch (_) {
+          // Product catalog still loads if lot history is not deployed yet.
+        }
+        final lotsByVariant = <String, List<ProductInventoryLot>>{};
+        for (final raw in rawLotRows) {
+          final variantId = apiString(raw, ['variantId']);
+          if (variantId.isEmpty) continue;
+          lotsByVariant
+              .putIfAbsent(variantId, () => [])
+              .add(
+                ProductInventoryLot(
+                  id: apiString(raw, ['lotId']),
+                  quantity: apiNumber(raw, ['quantity']).toInt(),
+                  available: apiNumber(raw, ['available']).toInt(),
+                  branchName:
+                      branchNames[apiString(raw, ['branchId'])] ??
+                      apiString(raw, ['branchId']),
+                  sourceType: apiString(raw, ['sourceType'], 'opening'),
+                  receivedAt: DateTime.tryParse(apiString(raw, ['receivedAt'])),
+                  sourceCode: apiString(raw, ['sourceCode']).isEmpty
+                      ? null
+                      : apiString(raw, ['sourceCode']),
+                ),
+              );
         }
         final channelsByVariant = <String, Set<ProductSalesChannel>>{};
         try {
@@ -59,7 +132,15 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
           // The catalog list remains usable when channel mappings are unavailable.
         }
         final products = productVariantRows
-            .map((row) => _productFromApi(row, stockBySku, channelsByVariant))
+            .map(
+              (row) => _productFromApi(
+                row,
+                stockBySku,
+                channelsByVariant,
+                lotsByVariant,
+                lotHistoryLoaded,
+              ),
+            )
             .toList(growable: false);
         emit(
           state.copyWith(
@@ -164,9 +245,13 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
     Map<String, dynamic> raw,
     Map<String, int> stockBySku,
     Map<String, Set<ProductSalesChannel>> channelsByVariant,
+    Map<String, List<ProductInventoryLot>> lotsByVariant,
+    bool lotHistoryLoaded,
   ) {
     final sku = apiString(raw, ['skuCode', 'sku']);
     final status = apiString(raw, ['status'], 'ACTIVE').toUpperCase();
+    final stock =
+        stockBySku[sku] ?? apiNumber(raw, ['stock', 'available']).toInt();
     return ProductItem(
       id: apiString(raw, ['productId', 'id']),
       productId: apiString(raw, ['productId', 'id']),
@@ -178,7 +263,7 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
       ], apiString(raw, ['categoryName', 'category'], 'Uncategorized')),
       variantLabel: apiString(raw, ['label']),
       price: apiNumber(raw, ['basePrice', 'price']).toInt(),
-      stock: stockBySku[sku] ?? apiNumber(raw, ['stock', 'available']).toInt(),
+      stock: stock,
       isActive: status == 'ACTIVE',
       barcode: apiString(raw, ['barcode']),
       costPrice: apiNumber(raw, ['costPrice', 'averageCost']).toInt(),
@@ -188,6 +273,10 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
                   growable: false,
                 ) ??
                 const [],
+      inventoryLots:
+          lotsByVariant[apiString(raw, ['variantId', 'id'])] ?? const [],
+      branchStocks: _branchName.isEmpty ? const {} : {_branchName: stock},
+      lotHistoryLoaded: lotHistoryLoaded,
     );
   }
 

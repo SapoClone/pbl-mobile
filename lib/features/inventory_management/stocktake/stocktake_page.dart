@@ -23,17 +23,11 @@ class StocktakePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = getIt<AuthenticationRepository>();
-    final activeBranches = auth.branches.where(
-      (branch) => branch.name == auth.activeBranch,
-    );
-    final activeBranchId = activeBranches.isEmpty
-        ? null
-        : activeBranches.first.id;
     return BlocProvider(
       create: (_) => StocktakeCubit(
         apiService: getIt<ApiService>(),
-        initialWarehouse: auth.activeBranch,
-        branchId: auth.canManageMultipleBranches ? null : activeBranchId,
+        initialWarehouse: auth.activeBranchName,
+        branchId: auth.activeBranchId,
       )..loadWarehouses(),
       child: const _StocktakeView(),
     );

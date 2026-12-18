@@ -17,6 +17,7 @@ abstract final class ApiEndpoints {
   static const productVariants = '/catalog/api/v1/variants';
   static const productSummary = '/catalog/api/v1/products/summary';
   static const stockLevels = '/inventory/api/v1/stock-levels';
+  static const stockLots = '/inventory/api/v1/stock-lots';
   static const stockLookup = '/inventory/api/v1/stock/lookup';
   static const stockSummary = '/inventory/api/v1/stock/summary';
   static const stockThresholds = '/inventory/api/v1/stock-thresholds';

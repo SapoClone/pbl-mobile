@@ -733,7 +733,7 @@ class _BestSellingCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Best sellers',
+            'Best sellers · last 30 days',
             style: TextStyle(
               fontFamily: _fontFamily,
               color: _textPrimary,
@@ -744,7 +744,7 @@ class _BestSellingCard extends StatelessWidget {
           const SizedBox(height: 10),
           if (products.isEmpty)
             const Text(
-              'No sales data for this period.',
+              'No sales in the last 30 days.',
               style: TextStyle(color: _textSecondary, fontSize: 12),
             ),
           ...products.indexed.map(
@@ -827,7 +827,7 @@ class _LowStockAlert extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '$count low-stock products',
+                  '$count low-stock items',
                   style: const TextStyle(
                     fontFamily: _fontFamily,
                     color: _red,

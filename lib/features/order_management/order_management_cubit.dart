@@ -5,11 +5,16 @@ import '../../core/api/api_service.dart';
 import 'order_management_state.dart';
 
 class OrderManagementCubit extends Cubit<OrderManagementState> {
-  OrderManagementCubit({String? fixedBranch, ApiService? apiService})
-    : _apiService = apiService,
-      super(OrderManagementState(fixedBranch: fixedBranch));
+  OrderManagementCubit({
+    String? fixedBranch,
+    String? branchId,
+    ApiService? apiService,
+  }) : _branchId = branchId,
+       _apiService = apiService,
+       super(OrderManagementState(fixedBranch: fixedBranch));
 
   final ApiService? _apiService;
+  final String? _branchId;
 
   Future<void> loadOrders() async {
     emit(
@@ -19,9 +24,9 @@ class OrderManagementCubit extends Cubit<OrderManagementState> {
     if (_apiService != null) {
       try {
         final responses = await Future.wait([
-          _apiService.getOrders(page: 1, limit: 100),
-          _apiService.getDashboardTopProducts(limit: 3),
-          _apiService.getStockSummary(),
+          _apiService.getOrders(page: 1, limit: 100, branchId: _branchId),
+          _apiService.getDashboardTopProducts(limit: 3, branchId: _branchId),
+          _apiService.getStockSummary(branchId: _branchId),
         ]);
         final orderRows = [...apiItems(responses[0])];
         final orderPagination = apiMap(responses[0]['pagination']);
@@ -30,7 +35,13 @@ class OrderManagementCubit extends Cubit<OrderManagementState> {
         ], 1).toInt();
         for (var page = 2; page <= orderTotalPages; page++) {
           orderRows.addAll(
-            apiItems(await _apiService.getOrders(page: page, limit: 100)),
+            apiItems(
+              await _apiService.getOrders(
+                page: page,
+                limit: 100,
+                branchId: _branchId,
+              ),
+            ),
           );
         }
         final orders = orderRows

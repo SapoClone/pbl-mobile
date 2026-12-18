@@ -19,6 +19,11 @@ class InventoryItem extends Equatable {
     this.warehouseId,
     this.barcode = '',
     this.reserved = 0,
+    this.receivedAt,
+    this.sourceType = 'opening',
+    this.sourceCode,
+    this.stockGroupKey = '',
+    this.groupAvailableQuantity,
   });
 
   final String productId;
@@ -32,6 +37,21 @@ class InventoryItem extends Equatable {
   final String? warehouseId;
   final String barcode;
   final int reserved;
+  final DateTime? receivedAt;
+  final String sourceType;
+  final String? sourceCode;
+  final String stockGroupKey;
+  final int? groupAvailableQuantity;
+
+  String get receivedDateLabel {
+    if (receivedAt == null) return 'Date unavailable';
+    return switch (sourceType) {
+      'receipt' => 'Received',
+      'transfer_in' => 'Moved in',
+      'stock_take' => 'Adjusted',
+      _ => 'Stock added',
+    };
+  }
 
   int get availableQuantity {
     final available = quantity - reserved;
@@ -39,9 +59,16 @@ class InventoryItem extends Equatable {
   }
 
   bool get isLowStock =>
-      availableQuantity > 0 && availableQuantity <= minimumStock;
+      stockGroupAvailableQuantity > 0 &&
+      stockGroupAvailableQuantity <= minimumStock;
 
-  InventoryItem copyWith({int? quantity}) {
+  int get stockGroupAvailableQuantity =>
+      groupAvailableQuantity ?? availableQuantity;
+
+  String get effectiveStockGroupKey =>
+      stockGroupKey.isEmpty ? productId : stockGroupKey;
+
+  InventoryItem copyWith({int? quantity, int? groupAvailableQuantity}) {
     return InventoryItem(
       productId: productId,
       name: name,
@@ -54,6 +81,12 @@ class InventoryItem extends Equatable {
       warehouseId: warehouseId,
       barcode: barcode,
       reserved: reserved,
+      receivedAt: receivedAt,
+      sourceType: sourceType,
+      sourceCode: sourceCode,
+      stockGroupKey: stockGroupKey,
+      groupAvailableQuantity:
+          groupAvailableQuantity ?? this.groupAvailableQuantity,
     );
   }
 
@@ -70,6 +103,11 @@ class InventoryItem extends Equatable {
     warehouseId,
     barcode,
     reserved,
+    receivedAt,
+    sourceType,
+    sourceCode,
+    stockGroupKey,
+    groupAvailableQuantity,
   ];
 }
 
@@ -120,14 +158,26 @@ class InventoryManagementState extends Equatable {
           0,
           (sum, item) => sum + item.quantity * item.costPrice,
         );
-  int get skuCount =>
-      reportedSkuCount > 0 ? reportedSkuCount : warehouseItems.length;
+  int get skuCount => reportedSkuCount > 0
+      ? reportedSkuCount
+      : warehouseItems
+            .map((item) => item.effectiveStockGroupKey)
+            .toSet()
+            .length;
   int get lowStockCount => reportedLowStockCount > 0
       ? reportedLowStockCount
-      : warehouseItems.where((item) => item.isLowStock).length;
+      : warehouseItems
+            .where((item) => item.isLowStock)
+            .map((item) => item.effectiveStockGroupKey)
+            .toSet()
+            .length;
   int get outOfStockCount => reportedOutOfStockCount > 0
       ? reportedOutOfStockCount
-      : warehouseItems.where((item) => item.availableQuantity == 0).length;
+      : warehouseItems
+            .where((item) => item.stockGroupAvailableQuantity == 0)
+            .map((item) => item.effectiveStockGroupKey)
+            .toSet()
+            .length;
 
   List<InventoryItem> get visibleItems {
     final query = searchQuery.trim().toLowerCase();
@@ -139,9 +189,9 @@ class InventoryManagementState extends Equatable {
           final matchesFilter = switch (selectedFilter) {
             InventoryFilter.all => true,
             InventoryFilter.inStock =>
-              item.availableQuantity > item.minimumStock,
+              item.stockGroupAvailableQuantity > item.minimumStock,
             InventoryFilter.lowStock => item.isLowStock,
-            InventoryFilter.outOfStock => item.availableQuantity == 0,
+            InventoryFilter.outOfStock => item.stockGroupAvailableQuantity == 0,
           };
           final matchesSearch =
               query.isEmpty ||

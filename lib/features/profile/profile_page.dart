@@ -122,6 +122,7 @@ class _ProfileView extends StatelessWidget {
                   context.read<ProfileCubit>()
                     ..branchChanged(branch)
                     ..confirmBranch();
+                  context.goNamed(AppRouteName.home);
                 }
               },
             ),
@@ -181,7 +182,7 @@ class ChangeBranchPage extends StatelessWidget {
   const ChangeBranchPage({super.key});
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => _createCubit()..load(),
+    create: (_) => _createCubit(),
     child: BlocBuilder<ProfileCubit, ProfileState>(
       builder: (context, state) => Scaffold(
         backgroundColor: _background,

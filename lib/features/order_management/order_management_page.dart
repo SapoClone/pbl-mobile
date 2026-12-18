@@ -33,7 +33,8 @@ class OrderManagementPage extends StatelessWidget {
     final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
       create: (_) => OrderManagementCubit(
-        fixedBranch: auth.canManageMultipleBranches ? null : auth.activeBranch,
+        fixedBranch: auth.activeBranchName,
+        branchId: auth.activeBranchId,
         apiService: getIt<ApiService>(),
       )..loadOrders(),
       child: const _OrderManagementView(),

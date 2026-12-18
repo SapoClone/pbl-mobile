@@ -26,9 +26,7 @@ class OrderFilterPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
-      create: (_) => OrderFilterCubit(
-        fixedBranch: auth.canManageMultipleBranches ? null : auth.activeBranch,
-      ),
+      create: (_) => OrderFilterCubit(fixedBranch: auth.activeBranchName),
       child: const _OrderFilterView(),
     );
   }

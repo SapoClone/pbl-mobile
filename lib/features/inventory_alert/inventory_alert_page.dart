@@ -29,7 +29,9 @@ class InventoryAlertPage extends StatelessWidget {
     final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
       create: (_) => InventoryAlertCubit(
-        branch: auth.canManageMultipleBranches ? null : auth.activeBranch,
+        branch: auth.activeBranchName,
+        branchId: auth.activeBranchId,
+        branchName: auth.activeBranchName,
         apiService: getIt<ApiService>(),
       )..loadAlerts(),
       child: const _InventoryAlertView(),

@@ -7,11 +7,14 @@ import 'inventory_management_state.dart';
 class InventoryManagementCubit extends Cubit<InventoryManagementState> {
   InventoryManagementCubit({
     String initialWarehouse = 'All warehouses',
+    String? branchId,
     ApiService? apiService,
   }) : _apiService = apiService,
+       _branchId = branchId,
        super(InventoryManagementState(selectedWarehouse: initialWarehouse));
 
   final ApiService? _apiService;
+  final String? _branchId;
 
   Future<void> loadInventory() async {
     emit(
@@ -33,61 +36,148 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
     }
 
     try {
-      final responses = await Future.wait([
-        api.getStockLevels(page: 1, limit: 100),
-        api.getStockSummary(),
-      ]);
-      final warehouseRows = await api.getWarehouses(kind: 'BRANCH');
-      final summary = responses[1];
-      final rawStockRows = <Map<String, dynamic>>[...apiItems(responses[0])];
-      final firstPagePagination = apiMap(responses[0]['pagination']);
+      final firstStockPage = await api.getStockLevels(
+        page: 1,
+        limit: 100,
+        branchId: _branchId,
+      );
+      final rawStockRows = <Map<String, dynamic>>[...apiItems(firstStockPage)];
+      final firstPagePagination = apiMap(firstStockPage['pagination']);
       final totalPages = apiNumber(firstPagePagination, [
         'totalPages',
       ], 1).toInt();
       for (var page = 2; page <= totalPages; page++) {
-        final response = await api.getStockLevels(page: page, limit: 100);
+        final response = await api.getStockLevels(
+          page: page,
+          limit: 100,
+          branchId: _branchId,
+        );
         rawStockRows.addAll(apiItems(response));
       }
 
+      // Summary and warehouse names enrich the list, but should not prevent
+      // the actual stock-level rows from rendering when either endpoint fails.
+      var summary = <String, dynamic>{};
+      try {
+        summary = await api.getStockSummary(branchId: _branchId);
+      } catch (_) {
+        // Stock-level rows are enough to show the inventory list.
+      }
+      var warehouseRows = <Map<String, dynamic>>[];
+      try {
+        warehouseRows = apiItems({
+          'data': await api.getWarehouses(kind: 'BRANCH', branchId: _branchId),
+        });
+      } catch (_) {
+        // Branch labels fall back to names included in stock/summary data.
+      }
+
+      final rawLotRows = <Map<String, dynamic>>[];
+      try {
+        final firstLotPage = await api.getStockLots(
+          page: 1,
+          limit: 100,
+          branchId: _branchId,
+        );
+        rawLotRows.addAll(apiItems(firstLotPage));
+        final lotPagination = apiMap(firstLotPage['pagination']);
+        final lotTotalPages = apiNumber(lotPagination, [
+          'totalPages',
+        ], 1).toInt();
+        for (var page = 2; page <= lotTotalPages; page++) {
+          rawLotRows.addAll(
+            apiItems(
+              await api.getStockLots(
+                page: page,
+                limit: 100,
+                branchId: _branchId,
+              ),
+            ),
+          );
+        }
+      } catch (_) {
+        // Keep the aggregate inventory visible if the backend has not deployed lot history yet.
+      }
+
       final warehouseByBranch = <String, String>{
-        for (final warehouse in apiItems({'data': warehouseRows}))
+        for (final warehouse in warehouseRows)
           apiString(warehouse, ['branchId']): apiString(warehouse, ['id']),
       };
       final branchNameById = <String, String>{
+        if (_branchId != null) _branchId: state.selectedWarehouse,
         for (final branch in apiItems({'data': summary['byBranch']}))
           apiString(branch, ['branchId']): apiString(branch, ['branchName']),
       };
-      final items = rawStockRows
-          .map((raw) {
-            final branchId = apiString(raw, ['branchId', 'warehouseId']);
-            final variantId = apiString(raw, ['variantId', 'skuId', 'id']);
-            return InventoryItem(
-              productId: branchId.isEmpty ? variantId : '$variantId:$branchId',
-              name: apiString(raw, ['name', 'productName'], 'Unnamed product'),
-              sku: apiString(raw, ['sku', 'skuCode']),
-              warehouse: apiString(raw, [
-                'branchName',
-                'warehouseName',
-              ], branchNameById[branchId] ?? branchId),
-              quantity: apiNumber(raw, ['onHand', 'available']).toInt(),
-              minimumStock: apiNumber(raw, [
-                'minQuantity',
-                'minimumStock',
-              ]).toInt(),
-              costPrice: apiNumber(raw, [
-                'averageCost',
-                'costPrice',
-                'unitCost',
-              ]).toInt(),
+      final lotsByStockKey = <String, List<Map<String, dynamic>>>{};
+      for (final lot in rawLotRows) {
+        final key = _stockKey(
+          apiString(lot, ['variantId']),
+          apiString(lot, ['branchId']),
+        );
+        lotsByStockKey.putIfAbsent(key, () => []).add(lot);
+      }
+      final items = <InventoryItem>[];
+      final seenStockKeys = <String>{};
+      for (final raw in rawStockRows) {
+        final branchId = apiString(raw, ['branchId', 'warehouseId']);
+        final variantId = apiString(raw, ['variantId', 'skuId', 'id']);
+        final key = _stockKey(variantId, branchId);
+        seenStockKeys.add(key);
+        final matchingLots = lotsByStockKey[key];
+        if (matchingLots == null || matchingLots.isEmpty) {
+          items.add(
+            _inventoryItemFromStock(
+              raw,
+              branchId: branchId,
               variantId: variantId,
-              warehouseId: apiString(raw, [
-                'warehouseId',
-              ], warehouseByBranch[branchId] ?? ''),
-              barcode: apiString(raw, ['barcode']),
-              reserved: apiNumber(raw, ['reserved']).toInt(),
-            );
-          })
-          .toList(growable: false);
+              branchNameById: branchNameById,
+              warehouseByBranch: warehouseByBranch,
+            ),
+          );
+          continue;
+        }
+        for (final lot in matchingLots) {
+          items.add(
+            _inventoryItemFromLot(
+              lot,
+              branchName: branchNameById[branchId] ?? branchId,
+              warehouseId: warehouseByBranch[branchId] ?? '',
+              fallback: raw,
+            ),
+          );
+        }
+      }
+      for (final lot in rawLotRows) {
+        final branchId = apiString(lot, ['branchId']);
+        final variantId = apiString(lot, ['variantId']);
+        final key = _stockKey(variantId, branchId);
+        if (seenStockKeys.contains(key)) continue;
+        seenStockKeys.add(key);
+        items.add(
+          _inventoryItemFromLot(
+            lot,
+            branchName: branchNameById[branchId] ?? branchId,
+            warehouseId: warehouseByBranch[branchId] ?? '',
+          ),
+        );
+      }
+
+      final availableByStockGroup = <String, int>{};
+      for (final item in items) {
+        final key = item.effectiveStockGroupKey;
+        availableByStockGroup.update(
+          key,
+          (current) => current + item.availableQuantity,
+          ifAbsent: () => item.availableQuantity,
+        );
+      }
+      for (var index = 0; index < items.length; index++) {
+        final item = items[index];
+        final key = item.effectiveStockGroupKey;
+        items[index] = item.copyWith(
+          groupAvailableQuantity: availableByStockGroup[key],
+        );
+      }
 
       emit(
         state.copyWith(
@@ -112,6 +202,87 @@ class InventoryManagementCubit extends Cubit<InventoryManagementState> {
         ),
       );
     }
+  }
+
+  String _stockKey(String variantId, String branchId) => '$variantId:$branchId';
+
+  InventoryItem _inventoryItemFromStock(
+    Map<String, dynamic> raw, {
+    required String branchId,
+    required String variantId,
+    required Map<String, String> branchNameById,
+    required Map<String, String> warehouseByBranch,
+  }) {
+    return InventoryItem(
+      productId: _stockKey(variantId, branchId),
+      name: apiString(raw, ['name', 'productName'], 'Unnamed product'),
+      sku: apiString(raw, ['sku', 'skuCode']),
+      warehouse: apiString(raw, [
+        'branchName',
+        'warehouseName',
+      ], branchNameById[branchId] ?? branchId),
+      quantity: apiNumber(raw, ['onHand', 'available']).toInt(),
+      minimumStock: apiNumber(raw, ['minQuantity', 'minimumStock']).toInt(),
+      costPrice: apiNumber(raw, [
+        'averageCost',
+        'costPrice',
+        'unitCost',
+      ]).toInt(),
+      variantId: variantId,
+      warehouseId: apiString(raw, [
+        'warehouseId',
+      ], warehouseByBranch[branchId] ?? ''),
+      stockGroupKey: _stockKey(variantId, branchId),
+      barcode: apiString(raw, ['barcode']),
+      reserved: apiNumber(raw, ['reserved']).toInt(),
+    );
+  }
+
+  InventoryItem _inventoryItemFromLot(
+    Map<String, dynamic> lot, {
+    required String branchName,
+    required String warehouseId,
+    Map<String, dynamic>? fallback,
+  }) {
+    final variantId = apiString(lot, ['variantId']);
+    final branchId = apiString(lot, ['branchId']);
+    final receivedAt = DateTime.tryParse(apiString(lot, ['receivedAt']));
+    return InventoryItem(
+      productId:
+          '${_stockKey(variantId, branchId)}:${apiString(lot, ['lotId'])}',
+      name: apiString(
+        lot,
+        ['name'],
+        apiString(fallback ?? const {}, [
+          'name',
+          'productName',
+        ], 'Unnamed product'),
+      ),
+      sku: apiString(lot, ['sku'], apiString(fallback ?? const {}, ['sku'])),
+      warehouse: branchName,
+      quantity: apiNumber(lot, ['quantity']).toInt(),
+      minimumStock: apiNumber(fallback ?? const {}, [
+        'minQuantity',
+        'minimumStock',
+      ]).toInt(),
+      costPrice: apiNumber(fallback ?? const {}, [
+        'averageCost',
+        'costPrice',
+        'unitCost',
+      ]).toInt(),
+      variantId: variantId,
+      warehouseId: warehouseId,
+      stockGroupKey: _stockKey(variantId, branchId),
+      barcode: apiString(lot, [
+        'barcode',
+      ], apiString(fallback ?? const {}, ['barcode'])),
+      reserved: apiNumber(lot, ['reserved']).toInt(),
+      receivedAt: receivedAt,
+      sourceType: apiString(lot, ['sourceType'], 'opening'),
+      sourceCode: apiString(lot, ['sourceCode']).isEmpty
+          ? null
+          : apiString(lot, ['sourceCode']),
+    );
   }
 
   void searchChanged(String value) {

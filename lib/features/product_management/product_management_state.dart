@@ -8,6 +8,37 @@ enum ProductSalesChannel { pos, shopee, lazada, website, tiktokShop }
 
 enum ProductChannelFilter { all, pos, shopee, lazada, website, tiktokShop }
 
+class ProductInventoryLot extends Equatable {
+  const ProductInventoryLot({
+    required this.id,
+    required this.quantity,
+    required this.available,
+    required this.branchName,
+    required this.sourceType,
+    this.receivedAt,
+    this.sourceCode,
+  });
+
+  final String id;
+  final int quantity;
+  final int available;
+  final String branchName;
+  final String sourceType;
+  final DateTime? receivedAt;
+  final String? sourceCode;
+
+  @override
+  List<Object?> get props => [
+    id,
+    quantity,
+    available,
+    branchName,
+    sourceType,
+    receivedAt,
+    sourceCode,
+  ];
+}
+
 class ProductItem extends Equatable {
   const ProductItem({
     required this.id,
@@ -28,6 +59,8 @@ class ProductItem extends Equatable {
     this.sizes = const [],
     this.branchStocks = const {},
     this.salesChannels = const [],
+    this.inventoryLots = const [],
+    this.lotHistoryLoaded = false,
   });
 
   final String id;
@@ -48,6 +81,8 @@ class ProductItem extends Equatable {
   final List<String> sizes;
   final Map<String, int> branchStocks;
   final List<ProductSalesChannel> salesChannels;
+  final List<ProductInventoryLot> inventoryLots;
+  final bool lotHistoryLoaded;
 
   ProductItem copyWith({
     String? id,
@@ -68,6 +103,8 @@ class ProductItem extends Equatable {
     List<String>? sizes,
     Map<String, int>? branchStocks,
     List<ProductSalesChannel>? salesChannels,
+    List<ProductInventoryLot>? inventoryLots,
+    bool? lotHistoryLoaded,
   }) {
     return ProductItem(
       id: id ?? this.id,
@@ -88,6 +125,8 @@ class ProductItem extends Equatable {
       sizes: sizes ?? this.sizes,
       branchStocks: branchStocks ?? this.branchStocks,
       salesChannels: salesChannels ?? this.salesChannels,
+      inventoryLots: inventoryLots ?? this.inventoryLots,
+      lotHistoryLoaded: lotHistoryLoaded ?? this.lotHistoryLoaded,
     );
   }
 
@@ -111,6 +150,8 @@ class ProductItem extends Equatable {
     sizes,
     branchStocks,
     salesChannels,
+    inventoryLots,
+    lotHistoryLoaded,
   ];
 }
 

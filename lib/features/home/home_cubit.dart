@@ -33,16 +33,29 @@ class HomeCubit extends Cubit<HomeState> {
     final now = DateTime.now();
     final today = _dateOnly(now);
     final weekStart = _dateOnly(now.subtract(const Duration(days: 6)));
+    final bestSellerStart = _dateOnly(now.subtract(const Duration(days: 29)));
+    final activeBranchId = _authenticationRepository.activeBranchId;
 
     try {
       final responses = await Future.wait([
-        api.getDashboardOverview(from: today, to: today),
+        api.getDashboardOverview(
+          from: today,
+          to: today,
+          branchId: activeBranchId,
+        ),
         api.getDashboardRevenueTrend(
           from: weekStart,
           to: today,
           granularity: 'DAY',
+          branchId: activeBranchId,
         ),
-        api.getDashboardTopProducts(from: weekStart, to: today, limit: 5),
+        api.getDashboardTopProducts(
+          from: bestSellerStart,
+          to: today,
+          limit: 5,
+          sortBy: 'UNITS',
+          branchId: activeBranchId,
+        ),
         api.getCustomerKpis(),
       ]);
 
@@ -54,14 +67,46 @@ class HomeCubit extends Cubit<HomeState> {
       final trendRows = apiItems(responses[1]);
       final productRows = apiItems(responses[2]);
       final customerSummary = apiMap(responses[3]['data'] ?? responses[3]);
+      var lowStockCount = apiNumber(inventory, [
+        'lowStockSkuCount',
+        'lowStockCount',
+      ]).toInt();
+      try {
+        final firstStockPage = await api.getStockLevels(
+          page: 1,
+          limit: 100,
+          level: 'below_min',
+          branchId: activeBranchId,
+        );
+        final lowStockRows = <Map<String, dynamic>>[
+          ...apiItems(firstStockPage),
+        ];
+        final pagination = apiMap(firstStockPage['pagination']);
+        final totalPages = apiNumber(pagination, ['totalPages'], 1).toInt();
+        for (var page = 2; page <= totalPages; page++) {
+          lowStockRows.addAll(
+            apiItems(
+              await api.getStockLevels(
+                page: page,
+                limit: 100,
+                level: 'below_min',
+                branchId: activeBranchId,
+              ),
+            ),
+          );
+        }
+        lowStockCount = lowStockRows.length;
+      } catch (_) {
+        // Keep dashboard metrics visible if the live alert query is unavailable.
+      }
 
       emit(
         state.copyWith(
           status: HomeStatus.success,
           branchName: normalizeApiText(
-            _authenticationRepository.activeBranch.isEmpty
+            _authenticationRepository.activeBranchName.isEmpty
                 ? 'All branches'
-                : _authenticationRepository.activeBranch,
+                : _authenticationRepository.activeBranchName,
           ),
           todayRevenue: apiNumber(revenue, ['current']).toInt(),
           revenueGrowth: apiNumber(revenue, ['growthPct']).toDouble(),
@@ -84,10 +129,7 @@ class HomeCubit extends Cubit<HomeState> {
                 ),
               )
               .toList(growable: false),
-          lowStockCount: apiNumber(inventory, [
-            'lowStockSkuCount',
-            'lowStockCount',
-          ]).toInt(),
+          lowStockCount: lowStockCount,
         ),
       );
     } catch (error) {

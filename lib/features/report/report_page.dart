@@ -29,8 +29,12 @@ class ReportPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
-      create: (_) => ReportCubit(apiService: getIt<ApiService>())..load(),
+      create: (_) => ReportCubit(
+        branchId: auth.activeBranchId,
+        apiService: getIt<ApiService>(),
+      )..load(),
       child: const _ReportView(),
     );
   }
@@ -187,8 +191,12 @@ class ReportDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
-      create: (_) => ReportCubit(apiService: getIt<ApiService>())..load(),
+      create: (_) => ReportCubit(
+        branchId: auth.activeBranchId,
+        apiService: getIt<ApiService>(),
+      )..load(),
       child: BlocBuilder<ReportCubit, ReportState>(
         builder: (context, state) {
           final title = switch (type) {
@@ -215,7 +223,8 @@ class ReportDetailPage extends StatelessWidget {
                 ),
               ),
             ),
-            body: state.status == ReportStatus.loading &&
+            body:
+                state.status == ReportStatus.loading &&
                     state.chartValues.isEmpty
                 ? const Center(child: CircularProgressIndicator(color: _blue))
                 : ListView(

@@ -27,10 +27,13 @@ class ProductManagementPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
-      create: (_) =>
-          ProductManagementCubit(apiService: getIt<ApiService>())
-            ..loadProducts(),
+      create: (_) => ProductManagementCubit(
+        branchId: auth.activeBranchId,
+        branchName: auth.activeBranchName,
+        apiService: getIt<ApiService>(),
+      )..loadProducts(),
       child: const _ProductManagementView(),
     );
   }
@@ -163,12 +166,26 @@ class _ProductManagementView extends StatelessWidget {
                       if (state.visibleProducts.isEmpty)
                         const _EmptyProducts()
                       else
-                        ...state.visibleProducts.map(
-                          (product) => Padding(
-                            padding: const EdgeInsets.only(bottom: 9),
-                            child: _ProductTile(product: product),
-                          ),
-                        ),
+                        ...state.visibleProducts.expand((product) {
+                          if (product.inventoryLots.isEmpty) {
+                            return [
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 9),
+                                child: _ProductTile(product: product),
+                              ),
+                            ];
+                          }
+                          return List.generate(
+                            product.inventoryLots.length,
+                            (index) => Padding(
+                              padding: const EdgeInsets.only(bottom: 9),
+                              child: _ProductTile(
+                                product: product,
+                                lotIndex: index,
+                              ),
+                            ),
+                          );
+                        }),
                     ],
                   ),
                 ),
@@ -179,16 +196,20 @@ class _ProductManagementView extends StatelessWidget {
 }
 
 class _ProductTile extends StatelessWidget {
-  const _ProductTile({required this.product});
+  const _ProductTile({required this.product, this.lotIndex});
 
   final ProductItem product;
+  final int? lotIndex;
 
   @override
   Widget build(BuildContext context) {
     final auth = getIt<AuthenticationRepository>();
-    final stock = auth.canManageMultipleBranches
-        ? product.stock
-        : product.branchStocks[auth.activeBranch] ?? 0;
+    final lot = lotIndex == null ? null : product.inventoryLots[lotIndex!];
+    final stock =
+        lot?.available ??
+        (auth.canManageMultipleBranches
+            ? product.stock
+            : product.branchStocks[auth.activeBranch] ?? 0);
     final stockColor = stock == 0
         ? _red
         : stock <= 10
@@ -255,6 +276,47 @@ class _ProductTile extends StatelessWidget {
                           )
                           .toList(growable: false),
                     ),
+                    const SizedBox(height: 5),
+                    if (lot == null)
+                      Text(
+                        product.lotHistoryLoaded
+                            ? 'No receipt record for this stock'
+                            : 'Lot history unavailable',
+                        style: const TextStyle(
+                          fontFamily: _fontFamily,
+                          color: _textSecondary,
+                          fontSize: 9,
+                        ),
+                      )
+                    else
+                      ...product.inventoryLots
+                          .where(
+                            (batch) =>
+                                lotIndex == null ||
+                                batch.id == product.inventoryLots[lotIndex!].id,
+                          )
+                          .map((lot) {
+                            final received = lot.receivedAt == null
+                                ? lot.sourceType == 'opening'
+                                      ? 'Opening stock • no receipt date'
+                                      : 'Receipt date not recorded'
+                                : DateFormat(
+                                    'dd/MM/yyyy',
+                                  ).format(lot.receivedAt!);
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 2),
+                              child: Text(
+                                '$received • ${lot.branchName} • ${lot.available} available',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: _fontFamily,
+                                  color: _textSecondary,
+                                  fontSize: 9,
+                                ),
+                              ),
+                            );
+                          }),
                     const SizedBox(height: 5),
                     Row(
                       children: [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../common/resources/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -118,6 +119,18 @@ class InventoryDetailPage extends StatelessWidget {
             decoration: _cardDecoration,
             child: Column(
               children: [
+                _StockInfoRow(
+                  label: item.receivedDateLabel,
+                  value: item.receivedAt == null
+                      ? 'Date unavailable'
+                      : DateFormat('dd/MM/yyyy').format(item.receivedAt!),
+                ),
+                if (item.sourceCode != null) ...[
+                  const SizedBox(height: 12),
+                  _StockInfoRow(label: 'Reference', value: item.sourceCode!),
+                ],
+                if (item.receivedAt != null || item.sourceCode != null)
+                  const SizedBox(height: 12),
                 _StockRow(label: 'Physical stock', value: item.quantity),
                 const SizedBox(height: 12),
                 _StockRow(label: 'Reserved', value: reserved),
@@ -373,6 +386,30 @@ class _StockRow extends StatelessWidget {
           style: TextStyle(
             fontFamily: _fontFamily,
             color: color ?? _textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StockInfoRow extends StatelessWidget {
+  const _StockInfoRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Text(label)),
+        Text(
+          value,
+          style: const TextStyle(
+            fontFamily: _fontFamily,
+            color: _textPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),

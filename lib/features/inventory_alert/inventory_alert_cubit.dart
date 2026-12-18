@@ -5,11 +5,17 @@ import '../../core/api/api_service.dart';
 import 'inventory_alert_state.dart';
 
 class InventoryAlertCubit extends Cubit<InventoryAlertState> {
-  InventoryAlertCubit({this.branch, ApiService? apiService})
-    : _apiService = apiService,
-      super(const InventoryAlertState());
+  InventoryAlertCubit({
+    this.branch,
+    this.branchId,
+    this.branchName,
+    ApiService? apiService,
+  }) : _apiService = apiService,
+       super(const InventoryAlertState());
 
   final String? branch;
+  final String? branchId;
+  final String? branchName;
   final ApiService? _apiService;
 
   Future<void> loadAlerts() async {
@@ -29,29 +35,47 @@ class InventoryAlertCubit extends Cubit<InventoryAlertState> {
     }
 
     try {
-      final responses = await Future.wait([
-        api.getStockLevels(page: 1, limit: 100, level: 'below_min'),
-        api.getStockSummary(),
-      ]);
-      final warehouseRows = await api.getWarehouses(kind: 'BRANCH');
-      final rows = <Map<String, dynamic>>[...apiItems(responses[0])];
-      final pagination = apiMap(responses[0]['pagination']);
+      final firstPage = await api.getStockLevels(
+        page: 1,
+        limit: 100,
+        level: 'below_min',
+        branchId: branchId,
+      );
+      final rows = <Map<String, dynamic>>[...apiItems(firstPage)];
+      final pagination = apiMap(firstPage['pagination']);
       final totalPages = apiNumber(pagination, ['totalPages'], 1).toInt();
       for (var page = 2; page <= totalPages; page++) {
         final response = await api.getStockLevels(
           page: page,
           limit: 100,
           level: 'below_min',
+          branchId: branchId,
         );
         rows.addAll(apiItems(response));
       }
 
+      var summary = <String, dynamic>{};
+      try {
+        summary = await api.getStockSummary(branchId: branchId);
+      } catch (_) {
+        // Stock levels still provide the alert list.
+      }
+      var warehouseRows = <Map<String, dynamic>>[];
+      try {
+        warehouseRows = apiItems({
+          'data': await api.getWarehouses(kind: 'BRANCH', branchId: branchId),
+        });
+      } catch (_) {
+        // Branch names and IDs fall back to the stock-level response.
+      }
+
       final branchNames = <String, String>{
-        for (final row in apiItems({'data': responses[1]['byBranch']}))
+        if (branchId != null && branchName != null) branchId!: branchName!,
+        for (final row in apiItems({'data': summary['byBranch']}))
           apiString(row, ['branchId']): apiString(row, ['branchName']),
       };
       final warehouseIds = <String, String>{
-        for (final row in apiItems({'data': warehouseRows}))
+        for (final row in warehouseRows)
           apiString(row, ['branchId']): apiString(row, ['id']),
       };
       final alerts = rows
@@ -77,7 +101,10 @@ class InventoryAlertCubit extends Cubit<InventoryAlertState> {
               barcode: apiString(raw, ['barcode']),
             );
           })
-          .where((item) => branch == null || item.warehouse == branch)
+          .where(
+            (item) =>
+                branchId != null || branch == null || item.warehouse == branch,
+          )
           .toList(growable: false);
 
       emit(
