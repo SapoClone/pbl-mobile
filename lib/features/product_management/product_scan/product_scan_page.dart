@@ -18,10 +18,15 @@ class ProductScanPage extends StatefulWidget {
 
 class _ProductScanPageState extends State<ProductScanPage> {
   final MobileScannerController _controller = MobileScannerController();
+  final TextEditingController _manualCodeController = TextEditingController();
   String? _scannedCode;
+  bool _isEnteringManually = false;
+  bool _isProcessingDetection = false;
 
   Future<void> _handleDetection(BarcodeCapture capture) async {
-    if (_scannedCode != null) return;
+    if (_scannedCode != null || _isEnteringManually || _isProcessingDetection) {
+      return;
+    }
 
     final code = capture.barcodes
         .map((barcode) => barcode.rawValue)
@@ -31,50 +36,58 @@ class _ProductScanPageState extends State<ProductScanPage> {
         );
     if (code == null || !mounted) return;
 
+    _isProcessingDetection = true;
+    await _stopScannerSafely();
+    if (!mounted) return;
     setState(() => _scannedCode = code);
-    await _controller.stop();
   }
 
   Future<void> _scanAgain() async {
     setState(() => _scannedCode = null);
-    await _controller.start();
+    await _startScannerSafely();
+  }
+
+  Future<void> _stopScannerSafely() async {
+    try {
+      await _controller.stop();
+    } catch (_) {
+      // Manual code entry remains available when the camera cannot start.
+    }
+  }
+
+  Future<void> _startScannerSafely() async {
+    try {
+      await _controller.start();
+    } catch (_) {
+      // Keep the manual-entry fallback available when no camera is present.
+    }
   }
 
   Future<void> _enterCodeManually() async {
-    final inputController = TextEditingController();
-    final code = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Nhập mã sản phẩm'),
-        content: TextField(
-          controller: inputController,
-          autofocus: true,
-          textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(hintText: 'SKU / Barcode'),
-          onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Hủy'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(inputController.text.trim()),
-            child: const Text('Xác nhận'),
-          ),
-        ],
-      ),
-    );
-    inputController.dispose();
+    if (_isEnteringManually || _scannedCode != null) return;
+    _isEnteringManually = true;
+    await _stopScannerSafely();
+    if (!mounted) return;
+    setState(() {});
+  }
 
-    if (!mounted || code == null || code.isEmpty) return;
-    await _controller.stop();
-    setState(() => _scannedCode = code);
+  void _submitManualCode() {
+    final code = _manualCodeController.text.trim();
+    if (code.isEmpty) return;
+    setState(() {
+      _isEnteringManually = false;
+      _scannedCode = code;
+    });
+  }
+
+  Future<void> _cancelManualEntry() async {
+    setState(() => _isEnteringManually = false);
+    await _startScannerSafely();
   }
 
   @override
   void dispose() {
+    _manualCodeController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -99,81 +112,147 @@ class _ProductScanPageState extends State<ProductScanPage> {
           ),
         ),
         actions: [
-          ValueListenableBuilder<MobileScannerState>(
-            valueListenable: _controller,
-            builder: (context, state, _) => IconButton(
-              tooltip: state.torchState == TorchState.on
-                  ? 'Tắt đèn pin'
-                  : 'Bật đèn pin',
-              onPressed: _scannedCode == null ? _controller.toggleTorch : null,
-              icon: Icon(
-                state.torchState == TorchState.on
-                    ? Icons.flash_on_rounded
-                    : Icons.flash_off_rounded,
+          if (!_isEnteringManually && _scannedCode == null)
+            ValueListenableBuilder<MobileScannerState>(
+              valueListenable: _controller,
+              builder: (context, state, _) => IconButton(
+                tooltip: state.torchState == TorchState.on
+                    ? 'Tắt đèn pin'
+                    : 'Bật đèn pin',
+                onPressed: _scannedCode == null
+                    ? _controller.toggleTorch
+                    : null,
+                icon: Icon(
+                  state.torchState == TorchState.on
+                      ? Icons.flash_on_rounded
+                      : Icons.flash_off_rounded,
+                ),
               ),
             ),
-          ),
         ],
       ),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (_scannedCode == null)
-            MobileScanner(
-              controller: _controller,
-              onDetect: _handleDetection,
-              errorBuilder: (context, error) => _CameraError(
-                message: error.errorCode.message,
-                onEnterManually: _enterCodeManually,
-              ),
-            )
-          else
-            const ColoredBox(color: Color(0xFF10151D)),
-          if (_scannedCode == null) ...[
-            const _ScannerOverlay(),
-            Positioned(
-              top: 28,
-              left: 24,
-              right: 24,
-              child: Text(
-                'Đưa barcode vào trong khung để quét',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: _fontFamily,
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  shadows: [
-                    Shadow(
-                      color: Colors.black.withValues(alpha: 0.8),
-                      blurRadius: 8,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              left: 24,
-              right: 24,
-              bottom: 28,
-              child: OutlinedButton.icon(
-                onPressed: _enterCodeManually,
-                icon: const Icon(Icons.keyboard_alt_outlined),
-                label: const Text('Nhập mã thủ công'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: BorderSide(color: Colors.white.withValues(alpha: 0.7)),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-              ),
-            ),
-          ] else
-            _ScanResult(
+      body: _scannedCode != null
+          ? _ScanResult(
               code: _scannedCode!,
               onScanAgain: _scanAgain,
               onFinish: () => context.pop(_scannedCode),
+            )
+          : _isEnteringManually
+          ? _ManualCodeEntry(
+              controller: _manualCodeController,
+              onSubmit: _submitManualCode,
+              onCancel: _cancelManualEntry,
+            )
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                MobileScanner(
+                  controller: _controller,
+                  onDetect: _handleDetection,
+                  errorBuilder: (context, error) => _CameraError(
+                    message: error.errorCode.message,
+                    onEnterManually: _enterCodeManually,
+                  ),
+                ),
+                const _ScannerOverlay(),
+                Positioned(
+                  top: 28,
+                  left: 24,
+                  right: 24,
+                  child: Text(
+                    'Đưa barcode vào trong khung để quét',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: _fontFamily,
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 24,
+                  right: 24,
+                  bottom: 28,
+                  child: OutlinedButton.icon(
+                    onPressed: _enterCodeManually,
+                    icon: const Icon(Icons.keyboard_alt_outlined),
+                    label: const Text('Nhập mã thủ công'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.7),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+              ],
             ),
-        ],
+    );
+  }
+}
+
+class _ManualCodeEntry extends StatelessWidget {
+  const _ManualCodeEntry({
+    required this.controller,
+    required this.onSubmit,
+    required this.onCancel,
+  });
+
+  final TextEditingController controller;
+  final VoidCallback onSubmit;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Nhập mã sản phẩm',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontFamily: _fontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                autocorrect: false,
+                textCapitalization: TextCapitalization.characters,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => onSubmit(),
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(
+                  hintText: 'SKU / Barcode',
+                  filled: true,
+                  fillColor: Color(0xFF1C2634),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: onSubmit,
+                icon: const Icon(Icons.check_rounded),
+                label: const Text('Xác nhận mã'),
+              ),
+              TextButton(
+                onPressed: onCancel,
+                child: const Text('Quay lại quét'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -154,7 +154,7 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
       await _hydrateProfile();
       return Result.success(response);
     } catch (e) {
-      await _storageRepository.clearAllStorage();
+      await _storageRepository.clearSession();
       return Result.failed(UseCaseException(e));
     }
   }
@@ -317,7 +317,7 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
       _currentAccount = null;
       _storeName = '';
       _branches = const [];
-      await _storageRepository.clearAllStorage();
+      await _storageRepository.clearSession();
       return Result<void>.success(null);
     }
 
@@ -330,7 +330,7 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
       _currentAccount = null;
       _storeName = '';
       _branches = const [];
-      await _storageRepository.clearAllStorage();
+      await _storageRepository.clearSession();
     }
   }
 

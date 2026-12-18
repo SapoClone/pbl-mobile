@@ -27,10 +27,26 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
       try {
         final responses = await Future.wait([
           _apiService.getProductVariants(),
-          _apiService.getStockLevels(branchId: _branchId),
+          _apiService.getStockLevels(page: 1, limit: 100, branchId: _branchId),
         ]);
         final stockBySku = <String, int>{};
-        for (final row in apiItems(responses[1])) {
+        final stockRows = <Map<String, dynamic>>[...apiItems(responses[1])];
+        final stockPagination = apiMap(responses[1]['pagination']);
+        final stockTotalPages = apiNumber(stockPagination, [
+          'totalPages',
+        ], 1).toInt();
+        for (var page = 2; page <= stockTotalPages; page++) {
+          stockRows.addAll(
+            apiItems(
+              await _apiService.getStockLevels(
+                page: page,
+                limit: 100,
+                branchId: _branchId,
+              ),
+            ),
+          );
+        }
+        for (final row in stockRows) {
           final sku = apiString(row, ['sku', 'skuCode']);
           stockBySku[sku] =
               (stockBySku[sku] ?? 0) +
@@ -159,84 +175,10 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
       return;
     }
 
-    // TODO: Replace mock data with ProductRepository.
-    await Future<void>.delayed(const Duration(milliseconds: 350));
     emit(
       state.copyWith(
-        status: ProductManagementStatus.success,
-        products: const [
-          ProductItem(
-            id: 'P001',
-            name: 'Basic cotton T-shirt',
-            sku: 'TS-BASIC-WH-M',
-            category: 'T-shirts',
-            price: 189000,
-            stock: 42,
-            barcode: '090123456789',
-            costPrice: 120000,
-            colors: ['Black', 'White', 'Gray'],
-            sizes: ['S', 'M', 'L', 'XL'],
-            branchStocks: {'Downtown': 20, 'Westside': 15, 'Riverside': 7},
-            salesChannels: [
-              ProductSalesChannel.shopee,
-              ProductSalesChannel.lazada,
-              ProductSalesChannel.tiktokShop,
-            ],
-          ),
-          ProductItem(
-            id: 'P002',
-            name: 'Straight fit jeans',
-            sku: 'JN-ST-BL-30',
-            category: 'Jeans',
-            price: 459000,
-            stock: 7,
-            barcode: '090123456790',
-            costPrice: 280000,
-            colors: ['Blue', 'Black'],
-            sizes: ['28', '30', '32'],
-            branchStocks: {'Downtown': 3, 'Westside': 2, 'Riverside': 2},
-            salesChannels: [
-              ProductSalesChannel.shopee,
-              ProductSalesChannel.website,
-            ],
-          ),
-          ProductItem(
-            id: 'P003',
-            name: 'Floral midi dress',
-            sku: 'DR-MIDI-FL-S',
-            category: 'Dresses',
-            price: 529000,
-            stock: 0,
-            barcode: '090123456791',
-            costPrice: 310000,
-            colors: ['Black'],
-            sizes: ['S', 'M', 'L'],
-            branchStocks: {'Downtown': 0, 'Westside': 0, 'Riverside': 0},
-            salesChannels: [
-              ProductSalesChannel.lazada,
-              ProductSalesChannel.tiktokShop,
-            ],
-          ),
-          ProductItem(
-            id: 'P004',
-            name: 'Oxford long-sleeve shirt',
-            sku: 'SH-OXF-NV-L',
-            category: 'Shirts',
-            price: 399000,
-            stock: 18,
-            salesChannels: [ProductSalesChannel.website],
-          ),
-          ProductItem(
-            id: 'P005',
-            name: 'Canvas tote bag',
-            sku: 'BG-TOTE-BG',
-            category: 'Accessories',
-            price: 149000,
-            stock: 5,
-            isActive: false,
-            salesChannels: [ProductSalesChannel.pos],
-          ),
-        ],
+        status: ProductManagementStatus.failure,
+        errorMessage: 'Product API is not configured.',
       ),
     );
   }

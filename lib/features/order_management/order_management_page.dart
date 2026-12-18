@@ -55,7 +55,7 @@ class _OrderManagementView extends StatelessWidget {
             bottom: false,
             child: Column(
               children: [
-                const _OrdersHeader(),
+                _OrdersHeader(state: state),
                 Expanded(
                   child: RefreshIndicator(
                     color: _blue,
@@ -92,7 +92,9 @@ class _OrderManagementView extends StatelessWidget {
 }
 
 class _OrdersHeader extends StatelessWidget {
-  const _OrdersHeader();
+  const _OrdersHeader({required this.state});
+
+  final OrderManagementState state;
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +104,7 @@ class _OrdersHeader extends StatelessWidget {
       color: _background,
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -119,7 +121,7 @@ class _OrdersHeader extends StatelessWidget {
                 ),
                 SizedBox(height: 2),
                 Text(
-                  '42 orders today',
+                  '${state.todayOrderCount} orders today',
                   style: TextStyle(
                     fontFamily: _fontFamily,
                     color: _textSecondary,
@@ -561,7 +563,7 @@ class _OrdersNavigationBar extends StatelessWidget {
   return switch (status) {
     OrderStatus.pending => (label: 'Pending', color: _orange),
     OrderStatus.completed => (label: 'Completed', color: _green),
-    OrderStatus.shipping => (label: 'Shipping', color: _blue),
+    OrderStatus.processing => (label: 'Processing', color: _blue),
     OrderStatus.cancelled => (label: 'Cancelled', color: _red),
   };
 }

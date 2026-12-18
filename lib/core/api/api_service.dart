@@ -109,6 +109,12 @@ abstract class ApiService {
     @Body() required Map<String, dynamic> body,
   });
 
+  @PATCH('${ApiEndpoints.productVariants}/{id}/status')
+  Future<Map<String, dynamic>> updateVariantStatus(
+    @Path('id') String id, {
+    @Body() required Map<String, dynamic> body,
+  });
+
   @GET('${ApiEndpoints.productAttributes}/{id}/attributes')
   Future<Map<String, dynamic>> getProductAttributes(@Path('id') String id);
 
@@ -190,6 +196,12 @@ abstract class ApiService {
   @GET('${ApiEndpoints.orders}/{id}')
   Future<Map<String, dynamic>> getOrder(@Path('id') String id);
 
+  @GET('${ApiEndpoints.orders}/{id}/history')
+  Future<Map<String, dynamic>> getOrderHistory(
+    @Path('id') String id, {
+    @Query('view') String view = 'timeline',
+  });
+
   @GET('${ApiEndpoints.orders}/{id}/details')
   Future<Map<String, dynamic>> getOrderDetails(@Path('id') String id);
 
@@ -197,6 +209,31 @@ abstract class ApiService {
   Future<Map<String, dynamic>> completeOrder(
     @Path('id') String id, {
     @Body() required Map<String, dynamic> body,
+  });
+
+  @POST('${ApiEndpoints.orders}/{id}/confirm')
+  Future<Map<String, dynamic>> confirmOrder(
+    @Path('id') String id, {
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @POST('${ApiEndpoints.orders}/{id}/pack')
+  Future<Map<String, dynamic>> packOrder(
+    @Path('id') String id, {
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @POST('${ApiEndpoints.orders}/{id}/ship')
+  Future<Map<String, dynamic>> shipOrder(
+    @Path('id') String id, {
+    @Body() required Map<String, dynamic> body,
+  });
+
+  @GET(ApiEndpoints.orderSummary)
+  Future<Map<String, dynamic>> getOrderSummary({
+    @Query('from') String? from,
+    @Query('to') String? to,
+    @Query('branchId') String? branchId,
   });
 
   @GET(ApiEndpoints.customers)

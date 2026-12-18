@@ -128,6 +128,7 @@ class AuthTextField extends StatelessWidget {
     required this.hintText,
     required this.prefixIcon,
     required this.onChanged,
+    this.initialValue,
     this.keyboardType,
     this.textInputAction,
     this.obscureText = false,
@@ -139,6 +140,7 @@ class AuthTextField extends StatelessWidget {
   final String hintText;
   final IconData prefixIcon;
   final ValueChanged<String> onChanged;
+  final String? initialValue;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final bool obscureText;
@@ -151,7 +153,8 @@ class AuthTextField extends StatelessWidget {
 
     return SizedBox(
       height: height,
-      child: TextField(
+      child: TextFormField(
+        initialValue: initialValue,
         style: const TextStyle(
           fontFamily: authFontFamily,
           color: authTextPrimary,
@@ -161,7 +164,7 @@ class AuthTextField extends StatelessWidget {
         textInputAction: textInputAction,
         obscureText: obscureText,
         onChanged: onChanged,
-        onSubmitted: onSubmitted,
+        onFieldSubmitted: onSubmitted,
         decoration: InputDecoration(
           hintText: hintText,
           hintStyle: const TextStyle(

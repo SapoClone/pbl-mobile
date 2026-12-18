@@ -4,6 +4,7 @@ import 'package:flutter_template/core/api/body/authentication/sign_in/sign_in_bo
 import 'package:flutter_template/core/api/body/tenant/create_tenant_body.dart';
 import 'package:flutter_template/core/api/response/authentication/sign_in/sign_in_response.dart';
 import 'package:flutter_template/core/data/base/result.dart';
+import 'package:flutter_template/core/storage/storage_repository.dart';
 import 'package:flutter_template/features/authentication/data/repository/authentication_repository.dart';
 import 'package:flutter_template/features/authentication/sign_in/sign_in_cubit.dart';
 import 'package:flutter_template/features/authentication/sign_in/sign_in_state.dart';
@@ -15,6 +16,7 @@ void main() {
         authenticationRepository: _AuthenticationRepositoryFake(
           _response(tenantId: null, tenants: const []),
         ),
+        storageRepository: _StorageRepositoryFake(),
       );
       await (cubit
             ..emailChanged('owner@example.com')
@@ -36,6 +38,7 @@ void main() {
             ],
           ),
         ),
+        storageRepository: _StorageRepositoryFake(),
       );
       await (cubit
             ..emailChanged('owner@example.com')
@@ -105,5 +108,59 @@ class _AuthenticationRepositoryFake implements AuthenticationRepository {
   @override
   Future<Result<void>> register({required RegisterBody body}) async {
     return Result<void>.success(null);
+  }
+}
+
+class _StorageRepositoryFake implements StorageRepository {
+  String? _rememberedEmail;
+  String? _rememberedPassword;
+
+  @override
+  Future<String?> get accessToken async => null;
+
+  @override
+  Future<String?> get refreshToken async => null;
+
+  @override
+  Future<String?> get activeBranchId async => null;
+
+  @override
+  Future<String?> get rememberedEmail async => _rememberedEmail;
+
+  @override
+  Future<String?> get rememberedPassword async => _rememberedPassword;
+
+  @override
+  Future<void> storeAccessToken(String accessToken) async {}
+
+  @override
+  Future<void> storeRefreshToken(String refreshToken) async {}
+
+  @override
+  Future<void> storeActiveBranchId(String branchId) async {}
+
+  @override
+  Future<void> storeRememberedEmail(String email) async {
+    _rememberedEmail = email;
+  }
+
+  @override
+  Future<void> storeRememberedPassword(String password) async {
+    _rememberedPassword = password;
+  }
+
+  @override
+  Future<void> clearRememberedCredentials() async {
+    _rememberedEmail = null;
+    _rememberedPassword = null;
+  }
+
+  @override
+  Future<void> clearSession() async {}
+
+  @override
+  Future<void> clearAllStorage() async {
+    _rememberedEmail = null;
+    _rememberedPassword = null;
   }
 }

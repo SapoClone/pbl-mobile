@@ -94,7 +94,15 @@ class ProductEditorCubit extends Cubit<ProductEditorState> {
   Future<ProductEditorResult?> save() async {
     final result = submit();
     if (result == null) return null;
-    if (_apiService == null) return result;
+    if (_apiService == null) {
+      emit(
+        state.copyWith(
+          status: ProductEditorStatus.failure,
+          errorMessage: 'Product API is not configured.',
+        ),
+      );
+      return null;
+    }
     emit(
       state.copyWith(status: ProductEditorStatus.submitting, clearError: true),
     );
@@ -114,6 +122,20 @@ class ProductEditorCubit extends Cubit<ProductEditorState> {
             'defaultBasePrice': int.parse(state.price.trim()),
           },
         );
+        if (!state.isActive) {
+          final product = apiMap(response['data'] ?? response);
+          final variants = product['variants'];
+          final defaultVariant = variants is List && variants.isNotEmpty
+              ? apiMap(variants.first)
+              : const <String, dynamic>{};
+          final variantId = apiString(defaultVariant, ['variantId', 'id']);
+          if (variantId.isNotEmpty) {
+            await _apiService!.updateVariantStatus(
+              variantId,
+              body: {'status': 'INACTIVE'},
+            );
+          }
+        }
       } else {
         response = await _apiService!.updateProduct(
           productId,
@@ -130,10 +152,14 @@ class ProductEditorCubit extends Cubit<ProductEditorState> {
             },
           );
         }
-        await _apiService!.updateProductStatus(
-          productId,
-          body: {'status': state.isActive ? 'ACTIVE' : 'INACTIVE'},
-        );
+        if (variantId != null &&
+            variantId.isNotEmpty &&
+            _product?.isActive != state.isActive) {
+          await _apiService!.updateVariantStatus(
+            variantId,
+            body: {'status': state.isActive ? 'ACTIVE' : 'INACTIVE'},
+          );
+        }
       }
       final payload = apiMap(response['data'] ?? response);
       final savedProduct = result.product.copyWith(

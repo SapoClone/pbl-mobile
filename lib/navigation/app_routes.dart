@@ -86,8 +86,9 @@ final goRouterProvider = Provider((ref) {
       GoRoute(
         name: AppRouteName.forgotPassword,
         path: AppRoutePath.forgotPassword,
-        pageBuilder: (context, state) =>
-            const CupertinoPage(child: ForgotPasswordPage()),
+        pageBuilder: (context, state) => CupertinoPage(
+          child: ForgotPasswordPage(initialEmail: state.extra as String? ?? ''),
+        ),
       ),
       GoRoute(
         name: AppRouteName.resetPassword,

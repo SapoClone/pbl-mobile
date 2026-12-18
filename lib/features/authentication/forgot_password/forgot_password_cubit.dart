@@ -5,9 +5,9 @@ import '../../../core/api/api_parsing.dart';
 import 'forgot_password_state.dart';
 
 class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
-  ForgotPasswordCubit({required ApiService apiService})
+  ForgotPasswordCubit({required ApiService apiService, String email = ''})
     : _apiService = apiService,
-      super(const ForgotPasswordState());
+      super(ForgotPasswordState(email: email));
 
   final ApiService _apiService;
 

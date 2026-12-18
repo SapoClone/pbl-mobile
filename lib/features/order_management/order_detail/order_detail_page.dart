@@ -95,7 +95,8 @@ class _OrderDetailView extends StatelessWidget {
                 ),
                 if (state.status == OrderDetailStatus.success)
                   _UpdateButton(
-                    isCompleted: state.orderStatus == OrderStatus.completed,
+                    isEnabled: state.canUpdate,
+                    label: state.nextActionLabel,
                     onPressed: context.read<OrderDetailCubit>().updateOrder,
                   ),
               ],
@@ -416,6 +417,8 @@ class _PaymentSummary extends StatelessWidget {
           _SummaryRow(label: 'Subtotal', value: state.subtotal),
           const SizedBox(height: 10),
           _SummaryRow(label: 'Shipping fee', value: state.shippingFee),
+          if (state.taxAmount > 0)
+            _SummaryRow(label: 'Tax', value: state.taxAmount),
           const SizedBox(height: 10),
           _SummaryRow(label: 'Discount', value: -state.discount),
           const Padding(
@@ -577,9 +580,14 @@ class _WhiteCard extends StatelessWidget {
 }
 
 class _UpdateButton extends StatelessWidget {
-  const _UpdateButton({required this.isCompleted, required this.onPressed});
+  const _UpdateButton({
+    required this.isEnabled,
+    required this.label,
+    required this.onPressed,
+  });
 
-  final bool isCompleted;
+  final bool isEnabled;
+  final String label;
   final VoidCallback onPressed;
 
   @override
@@ -594,7 +602,7 @@ class _UpdateButton extends StatelessWidget {
         width: double.infinity,
         height: 52,
         child: FilledButton(
-          onPressed: isCompleted ? null : onPressed,
+          onPressed: isEnabled ? onPressed : null,
           style: FilledButton.styleFrom(
             backgroundColor: _blue,
             disabledBackgroundColor: _green,
@@ -603,7 +611,7 @@ class _UpdateButton extends StatelessWidget {
             ),
           ),
           child: Text(
-            isCompleted ? 'Order completed' : 'Update order',
+            label,
             style: const TextStyle(
               fontFamily: _fontFamily,
               color: Colors.white,
@@ -621,7 +629,7 @@ class _UpdateButton extends StatelessWidget {
   return switch (status) {
     OrderStatus.pending => (label: 'Pending', color: _orange),
     OrderStatus.completed => (label: 'Completed', color: _green),
-    OrderStatus.shipping => (label: 'Shipping', color: _blue),
+    OrderStatus.processing => (label: 'Processing', color: _blue),
     OrderStatus.cancelled => (label: 'Cancelled', color: _red),
   };
 }

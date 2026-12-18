@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../common/resources/app_colors.dart';
 import '../../../common/resources/app_theme.dart';
 import '../../../core/di/di.dart';
+import '../../../core/storage/storage_repository.dart';
 import '../../../navigation/route_const.dart';
 import '../data/repository/authentication_repository.dart';
 import 'sign_in_cubit.dart';
@@ -26,14 +27,30 @@ class SignInPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => SignInCubit(
         authenticationRepository: getIt<AuthenticationRepository>(),
-      ),
+        storageRepository: getIt<StorageRepository>(),
+      )..loadRememberedCredentials(),
       child: const _SignInView(),
     );
   }
 }
 
-class _SignInView extends StatelessWidget {
+class _SignInView extends StatefulWidget {
   const _SignInView();
+
+  @override
+  State<_SignInView> createState() => _SignInViewState();
+}
+
+class _SignInViewState extends State<_SignInView> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +120,22 @@ class _SignInView extends StatelessWidget {
                         child: BlocBuilder<SignInCubit, SignInState>(
                           builder: (context, state) {
                             final cubit = context.read<SignInCubit>();
+                            if (_emailController.text != state.email) {
+                              _emailController.value = TextEditingValue(
+                                text: state.email,
+                                selection: TextSelection.collapsed(
+                                  offset: state.email.length,
+                                ),
+                              );
+                            }
+                            if (_passwordController.text != state.password) {
+                              _passwordController.value = TextEditingValue(
+                                text: state.password,
+                                selection: TextSelection.collapsed(
+                                  offset: state.password.length,
+                                ),
+                              );
+                            }
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -131,6 +164,7 @@ class _SignInView extends StatelessWidget {
                                 SizedBox(
                                   height: fieldHeight,
                                   child: TextField(
+                                    controller: _emailController,
                                     style: const TextStyle(
                                       fontFamily: _fontFamily,
                                       color: _textPrimary,
@@ -150,6 +184,7 @@ class _SignInView extends StatelessWidget {
                                 SizedBox(
                                   height: fieldHeight,
                                   child: TextField(
+                                    controller: _passwordController,
                                     style: const TextStyle(
                                       fontFamily: _fontFamily,
                                       color: _textPrimary,
@@ -191,6 +226,7 @@ class _SignInView extends StatelessWidget {
                                   onRememberChanged: cubit.rememberMeChanged,
                                   onForgotPassword: () => context.pushNamed(
                                     AppRouteName.forgotPassword,
+                                    extra: state.email.trim(),
                                   ),
                                 ),
                                 if (state.errorMessage != null) ...[

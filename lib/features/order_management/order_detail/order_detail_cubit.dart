@@ -21,8 +21,14 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
   Future<void> loadOrder() async {
     emit(state.copyWith(status: OrderDetailStatus.loading, clearError: true));
     try {
-      final response = await _apiService.getOrderDetails(_orderId);
-      _applyDetails(apiMap(response['data'] ?? response));
+      final responses = await Future.wait([
+        _apiService.getOrder(_orderId),
+        _apiService.getOrderHistory(_orderId),
+      ]);
+      _applyDetails(
+        apiMap(responses[0]['data'] ?? responses[0]),
+        apiItems(responses[1]),
+      );
     } catch (error) {
       emit(
         state.copyWith(
@@ -33,18 +39,22 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     }
   }
 
-  void _applyDetails(Map<String, dynamic> raw) {
+  void _applyDetails(
+    Map<String, dynamic> raw,
+    List<Map<String, dynamic>> history,
+  ) {
     _version = apiNumber(raw, ['version'], _version).toInt();
-    final rawStatus = apiString(raw, ['orderStatus', 'status']).toUpperCase();
+    final rawStatus = apiString(raw, ['orderStatus', 'status']).toLowerCase();
     final orderStatus = switch (rawStatus) {
-      'COMPLETED' || 'FULFILLED' || 'DELIVERED' => OrderStatus.completed,
-      'SHIPPING' ||
-      'SHIPPED' ||
-      'PACKED' ||
-      'CONFIRMED' => OrderStatus.shipping,
-      'CANCELLED' || 'CANCELED' => OrderStatus.cancelled,
+      'completed' => OrderStatus.completed,
+      'confirmed' => OrderStatus.processing,
+      'cancelled' || 'canceled' => OrderStatus.cancelled,
       _ => OrderStatus.pending,
     };
+    final fulfillmentStatus = apiString(raw, [
+      'fulfillmentStatus',
+    ], 'unfulfilled').toLowerCase();
+    final channel = apiMap(raw['channel']);
     final items = apiItems({'data': raw['items']})
         .map((item) {
           return OrderProductLine(
@@ -59,16 +69,12 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
           );
         })
         .toList(growable: true);
-    final history = apiItems({'data': raw['history']});
     final timeline = history
         .map((item) {
-          final status = apiString(item, [
-            'toStatus',
-            'to',
-            'status',
-          ]).toLowerCase();
+          final status = apiString(item, ['to', 'toStatus', 'status']);
+          final type = apiString(item, ['statusType']);
           return OrderTimelineStep(
-            title: status.isEmpty ? 'Updated' : status,
+            title: _timelineLabel(type, status),
             isCompleted: true,
             isCurrent: false,
           );
@@ -85,36 +91,103 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
       state.copyWith(
         status: OrderDetailStatus.success,
         orderStatus: orderStatus,
-        channel: apiString(raw, [
-          'channelName',
-          'channelType',
-          'channel',
-        ], 'POS'),
+        fulfillmentStatus: fulfillmentStatus,
+        channel: apiString(channel, [
+          'name',
+          'type',
+        ], apiString(raw, ['channelName', 'channelType'], 'POS')),
+        channelType: apiString(channel, ['type']),
         customer: OrderCustomer(
-          name: apiString(raw, [
-            'customerName',
-            'customerFullName',
-          ], 'Customer'),
-          phone: apiString(raw, ['customerPhone', 'phone']),
+          name: apiString(apiMap(raw['customer']), [
+            'name',
+            'fullName',
+          ], apiString(raw, ['customerName', 'customerFullName'], 'Customer')),
+          phone: apiString(apiMap(raw['customer']), [
+            'phone',
+            'phoneMasked',
+          ], apiString(raw, ['customerPhone', 'phone'])),
         ),
         products: items,
+        subtotalAmount: raw.containsKey('subtotal')
+            ? apiNumber(raw, ['subtotal']).toInt()
+            : null,
         shippingFee: apiNumber(raw, ['shippingFee']).toInt(),
-        discount: apiNumber(raw, ['discountAmount', 'discount']).toInt(),
+        taxAmount: apiNumber(raw, ['taxAmount']).toInt(),
+        discount: apiNumber(
+          raw,
+          ['discountAmount', 'discount'],
+          apiNumber(raw, ['itemDiscountTotal']) +
+              apiNumber(raw, ['orderDiscountTotal']) +
+              apiNumber(raw, ['promotionDiscountTotal']),
+        ).toInt(),
+        totalAmount: raw.containsKey('totalAmount')
+            ? apiNumber(raw, ['totalAmount']).toInt()
+            : null,
         timeline: timeline,
         clearError: true,
       ),
     );
   }
 
+  String _timelineLabel(String type, String status) {
+    final normalized = status.toLowerCase();
+    final label = switch (normalized) {
+      'new' || 'pending' => 'New order',
+      'confirmed' => 'Confirmed',
+      'packing' => 'Packing',
+      'shipping' => 'Shipping',
+      'delivered' || 'completed' => 'Completed',
+      'cancelled' || 'canceled' => 'Cancelled',
+      'paid' => 'Payment received',
+      'partially_paid' => 'Partially paid',
+      'refunded' => 'Refunded',
+      'unfulfilled' => 'Awaiting fulfillment',
+      _ => status,
+    };
+    if (label.isNotEmpty) return label;
+    return type.isEmpty ? 'Order updated' : type;
+  }
+
   Future<void> updateOrder() async {
-    if (state.orderStatus == OrderStatus.completed || _orderId.isEmpty) return;
+    if (!state.canUpdate || _orderId.isEmpty) return;
     emit(state.copyWith(status: OrderDetailStatus.loading, clearError: true));
     try {
-      final response = await _apiService.completeOrder(
-        _orderId,
-        body: {'version': _version},
-      );
-      _applyDetails(apiMap(response['data'] ?? response));
+      if (state.orderStatus == OrderStatus.pending) {
+        await _apiService.confirmOrder(_orderId, body: {'version': _version});
+      } else {
+        switch (state.fulfillmentStatus.toLowerCase()) {
+          case 'unfulfilled':
+            if (state.channelType.toLowerCase() == 'pos' ||
+                state.channel.toLowerCase() == 'pos') {
+              await _apiService.completeOrder(
+                _orderId,
+                body: {'version': _version},
+              );
+              break;
+            } else {
+              await _apiService.packOrder(
+                _orderId,
+                body: {'version': _version},
+              );
+              break;
+            }
+          case 'packing':
+            await _apiService.shipOrder(
+              _orderId,
+              body: {'version': _version},
+            );
+            break;
+          case 'shipping':
+            await _apiService.completeOrder(
+              _orderId,
+              body: {'version': _version},
+            );
+            break;
+          default:
+            return;
+        }
+      }
+      await loadOrder();
     } catch (error) {
       emit(
         state.copyWith(

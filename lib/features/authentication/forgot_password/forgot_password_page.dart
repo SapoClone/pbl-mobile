@@ -10,12 +10,17 @@ import 'forgot_password_cubit.dart';
 import 'forgot_password_state.dart';
 
 class ForgotPasswordPage extends StatelessWidget {
-  const ForgotPasswordPage({super.key});
+  const ForgotPasswordPage({this.initialEmail = '', super.key});
+
+  final String initialEmail;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ForgotPasswordCubit(apiService: getIt<ApiService>()),
+      create: (_) => ForgotPasswordCubit(
+        apiService: getIt<ApiService>(),
+        email: initialEmail,
+      ),
       child: const _ForgotPasswordView(),
     );
   }
@@ -58,6 +63,7 @@ class _ForgotPasswordView extends StatelessWidget {
               AuthTextField(
                 hintText: 'Email',
                 prefixIcon: Icons.email_outlined,
+                initialValue: state.email,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.done,
                 onChanged: cubit.emailChanged,

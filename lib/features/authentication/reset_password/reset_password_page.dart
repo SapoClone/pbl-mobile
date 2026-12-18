@@ -45,7 +45,7 @@ class _ResetPasswordView extends StatelessWidget {
           return AuthFormScaffold(
             title: 'Reset password',
             description:
-                'Use the token from your reset email, then choose a new password.',
+                'Open the password reset email, copy the token from its link, and paste it below. Then choose a new password.',
             onBack: () {
               if (context.canPop()) {
                 context.pop();
