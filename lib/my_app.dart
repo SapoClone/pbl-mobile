@@ -22,6 +22,7 @@ class MyApp extends ConsumerWidget {
       child: PlatformApp.router(
         material: (context, child) {
           return MaterialAppRouterData(
+            locale: const Locale('en'),
             localizationsDelegates: [
               AppLocalizations.delegate,
               GlobalMaterialLocalizations.delegate,
@@ -48,6 +49,7 @@ class MyApp extends ConsumerWidget {
         },
         cupertino: (context, child) {
           return CupertinoAppRouterData(
+            locale: const Locale('en'),
             localizationsDelegates: [
               AppLocalizations.delegate,
               GlobalMaterialLocalizations.delegate,

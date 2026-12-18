@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
+import '../../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common/resources/app_theme.dart';
+import '../../../core/di/di.dart';
 import '../../../navigation/route_const.dart';
+import '../../authentication/data/repository/authentication_repository.dart';
 import '../order_management_state.dart';
 import 'order_filter_cubit.dart';
 import 'order_filter_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _blueLight = Color(0xFFEAF3FF);
-const _background = Color(0xFFF6F8FC);
+const _blue = AppColors.brand;
+const _blueLight = AppColors.brandLight;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF13213A);
 const _textSecondary = Color(0xFF7E8AA0);
 const _border = Color(0xFFE2E8F0);
@@ -21,8 +24,9 @@ class OrderFilterPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
-      create: (_) => OrderFilterCubit(),
+      create: (_) => OrderFilterCubit(fixedBranch: auth.activeBranchName),
       child: const _OrderFilterView(),
     );
   }
@@ -59,20 +63,22 @@ class _OrderFilterView extends StatelessWidget {
                         selectedChannels: state.channels,
                         onChanged: cubit.channelChanged,
                       ),
-                      const SizedBox(height: 22),
-                      const _SectionTitle('Branch'),
-                      const SizedBox(height: 10),
-                      _SelectionDropdown<String>(
-                        value: state.branch,
-                        items: const [
-                          'All branches',
-                          'Hai Chau',
-                          'Thanh Khe',
-                          'Son Tra',
-                        ],
-                        labelBuilder: (value) => value,
-                        onChanged: cubit.branchChanged,
-                      ),
+                      if (cubit.fixedBranch == null) ...[
+                        const SizedBox(height: 22),
+                        const _SectionTitle('Branch'),
+                        const SizedBox(height: 10),
+                        _SelectionDropdown<String>(
+                          value: state.branch,
+                          items: const [
+                            'All branches',
+                            'Downtown',
+                            'Westside',
+                            'Riverside',
+                          ],
+                          labelBuilder: (value) => value,
+                          onChanged: cubit.branchChanged,
+                        ),
+                      ],
                       const SizedBox(height: 22),
                       const _SectionTitle('Date range'),
                       const SizedBox(height: 10),
@@ -192,6 +198,7 @@ class _StatusCard extends StatelessWidget {
       (OrderFilter.newOrder, 'New'),
       (OrderFilter.processing, 'Processing'),
       (OrderFilter.completed, 'Completed'),
+      (OrderFilter.cancelled, 'Cancelled'),
     ];
     return _WhiteCard(
       child: Column(
@@ -365,7 +372,7 @@ class _WhiteCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: _border),
       ),
       child: child,
@@ -394,7 +401,7 @@ class _ApplyButton extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: _blue,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
             ),
           ),
           child: const Text(

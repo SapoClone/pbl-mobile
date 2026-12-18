@@ -5,16 +5,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../common/resources/app_colors.dart';
 import '../../common/resources/app_theme.dart';
+import '../../common/widgets/app_bottom_navigation.dart';
+import '../../core/api/api_service.dart';
 import '../../core/di/di.dart';
 import '../../navigation/route_const.dart';
 import '../authentication/data/repository/authentication_repository.dart';
 import 'home_cubit.dart';
 import 'home_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _blueLight = Color(0xFFEAF3FF);
-const _background = Color(0xFFF6F8FC);
+const _blue = AppColors.brand;
+const _blueLight = AppColors.brandLight;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF13213A);
 const _textSecondary = Color(0xFF7E8AA0);
 const _border = Color(0xFFE2E8F0);
@@ -29,9 +32,10 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          HomeCubit(authenticationRepository: getIt<AuthenticationRepository>())
-            ..loadDashboard(),
+      create: (_) => HomeCubit(
+        authenticationRepository: getIt<AuthenticationRepository>(),
+        apiService: getIt<ApiService>(),
+      )..loadDashboard(),
       child: const _HomeView(),
     );
   }
@@ -50,8 +54,11 @@ class _HomeView extends StatelessWidget {
             bottom: false,
             child: Column(
               children: [
-                _DashboardHeader(
+                _HomeHero(
                   branchName: state.branchName,
+                  revenue: state.todayRevenue,
+                  growth: state.revenueGrowth,
+                  chartValues: state.weeklyRevenue,
                   onLogout: () async {
                     await context.read<HomeCubit>().logout();
                     if (context.mounted) {
@@ -65,6 +72,32 @@ class _HomeView extends StatelessWidget {
                           state.weeklyRevenue.isEmpty
                       ? const Center(
                           child: CircularProgressIndicator(color: _blue),
+                        )
+                      : state.status == HomeStatus.failure
+                      ? RefreshIndicator(
+                          color: _blue,
+                          onRefresh: context.read<HomeCubit>().loadDashboard,
+                          child: ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              SizedBox(
+                                height: 220,
+                                child: Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(24),
+                                    child: Text(
+                                      state.errorMessage ??
+                                          'Could not load dashboard data. Pull down to retry.',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: _textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         )
                       : RefreshIndicator(
                           color: _blue,
@@ -82,17 +115,19 @@ class _HomeView extends StatelessWidget {
                 context.goNamed(AppRouteName.orderManagement);
                 return;
               }
-              context.read<HomeCubit>().navigationChanged(index);
-              if (index != 0) {
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    const SnackBar(
-                      content: Text('This feature is under development.'),
-                      duration: Duration(seconds: 1),
-                    ),
-                  );
+              if (index == 4) {
+                context.goNamed(AppRouteName.more);
+                return;
               }
+              if (index == 3) {
+                context.goNamed(AppRouteName.reports);
+                return;
+              }
+              if (index == 2) {
+                context.pushNamed(AppRouteName.productScan);
+                return;
+              }
+              context.read<HomeCubit>().navigationChanged(index);
             },
           ),
         );
@@ -101,6 +136,8 @@ class _HomeView extends StatelessWidget {
   }
 }
 
+// Kept as a compact fallback for narrow embedded layouts.
+// ignore: unused_element
 class _DashboardHeader extends StatelessWidget {
   const _DashboardHeader({required this.branchName, required this.onLogout});
 
@@ -120,7 +157,13 @@ class _DashboardHeader extends StatelessWidget {
         children: [
           PopupMenuButton<String>(
             tooltip: 'Account',
-            onSelected: (value) {
+            onSelected: (value) async {
+              if (value == 'profile') {
+                await context.pushNamed(AppRouteName.profile);
+                if (context.mounted) {
+                  await context.read<HomeCubit>().loadDashboard();
+                }
+              }
               if (value == 'logout') onLogout();
             },
             itemBuilder: (context) => [
@@ -135,6 +178,16 @@ class _DashboardHeader extends StatelessWidget {
                 ),
               ),
               const PopupMenuDivider(),
+              const PopupMenuItem<String>(
+                value: 'profile',
+                child: Row(
+                  children: [
+                    Icon(Icons.person_outline_rounded, color: _blue, size: 20),
+                    SizedBox(width: 10),
+                    Text('Account', style: TextStyle(fontFamily: _fontFamily)),
+                  ],
+                ),
+              ),
               const PopupMenuItem<String>(
                 value: 'logout',
                 child: Row(
@@ -194,7 +247,7 @@ class _DashboardHeader extends StatelessWidget {
             children: [
               IconButton(
                 tooltip: 'Notifications',
-                onPressed: () {},
+                onPressed: () => context.pushNamed(AppRouteName.notifications),
                 icon: const Icon(
                   Icons.notifications_none_rounded,
                   color: _textPrimary,
@@ -224,6 +277,213 @@ class _DashboardHeader extends StatelessWidget {
   }
 }
 
+class _HomeHero extends StatelessWidget {
+  const _HomeHero({
+    required this.branchName,
+    required this.revenue,
+    required this.growth,
+    required this.chartValues,
+    required this.onLogout,
+  });
+
+  final String branchName;
+  final int revenue;
+  final double growth;
+  final List<double> chartValues;
+  final Future<void> Function() onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      height: 178,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF078A67), Color(0xFF10A97D)],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x26078A67),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              PopupMenuButton<String>(
+                color: Colors.white,
+                tooltip: 'Store and account',
+                onSelected: (value) async {
+                  if (value == 'profile') {
+                    await context.pushNamed(AppRouteName.profile);
+                    if (context.mounted) {
+                      await context.read<HomeCubit>().loadDashboard();
+                    }
+                  }
+                  if (value == 'logout') await onLogout();
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'profile', child: Text('Account')),
+                  PopupMenuItem(value: 'logout', child: Text('Sign out')),
+                ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Store',
+                      style: TextStyle(
+                        fontFamily: _fontFamily,
+                        color: Color(0xCCFFFFFF),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      branchName,
+                      style: const TextStyle(
+                        fontFamily: _fontFamily,
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 18,
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              Material(
+                color: const Color(0x22FFFFFF),
+                shape: const CircleBorder(),
+                child: IconButton(
+                  tooltip: 'Notifications',
+                  onPressed: () =>
+                      context.pushNamed(AppRouteName.notifications),
+                  icon: const Icon(
+                    Icons.notifications_none_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Text(
+            "Today's revenue",
+            style: TextStyle(
+              fontFamily: _fontFamily,
+              color: Color(0xCCFFFFFF),
+              fontSize: 11,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'VND ${_formatCurrency(revenue)}',
+                    style: const TextStyle(
+                      fontFamily: _fontFamily,
+                      color: Colors.white,
+                      fontSize: 25,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: _tabularFigures,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '+${growth.toStringAsFixed(1)}%',
+                  style: const TextStyle(
+                    color: _blue,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Expanded(
+            child: CustomPaint(
+              painter: _HeroSparklinePainter(chartValues),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroSparklinePainter extends CustomPainter {
+  const _HeroSparklinePainter(this.values);
+
+  final List<double> values;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final points = values.isEmpty
+        ? const [2.0, 3.5, 3.0, 5.0, 4.5, 6.5, 6.0]
+        : values;
+    final minValue = points.reduce(math.min);
+    final maxValue = points.reduce(math.max);
+    final range = math.max(1.0, maxValue - minValue);
+    final path = Path();
+    for (var index = 0; index < points.length; index++) {
+      final x = points.length == 1
+          ? 0.0
+          : size.width * index / (points.length - 1);
+      final y =
+          size.height -
+          ((points[index] - minValue) / range * (size.height - 5)) -
+          2;
+      if (index == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xE6FFFFFF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroSparklinePainter oldDelegate) =>
+      oldDelegate.values != values;
+}
+
 class _DashboardContent extends StatelessWidget {
   const _DashboardContent({required this.state});
 
@@ -245,8 +505,6 @@ class _DashboardContent extends StatelessWidget {
         24,
       ),
       children: [
-        _RevenueCard(revenue: state.todayRevenue, growth: state.revenueGrowth),
-        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
@@ -271,12 +529,16 @@ class _DashboardContent extends StatelessWidget {
         const SizedBox(height: 12),
         _BestSellingCard(products: state.bestSellingProducts),
         const SizedBox(height: 12),
-        _LowStockAlert(count: state.lowStockCount),
+        _LowStockAlert(
+          count: state.lowStockCount,
+          onTap: () => context.pushNamed(AppRouteName.lowStockAlerts),
+        ),
       ],
     );
   }
 }
 
+// ignore: unused_element
 class _RevenueCard extends StatelessWidget {
   const _RevenueCard({required this.revenue, required this.growth});
 
@@ -413,7 +675,7 @@ class _WeeklyRevenueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const labels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     return _DashboardCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -471,7 +733,7 @@ class _BestSellingCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Best-selling products',
+            'Best sellers · last 30 days',
             style: TextStyle(
               fontFamily: _fontFamily,
               color: _textPrimary,
@@ -480,6 +742,11 @@ class _BestSellingCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+          if (products.isEmpty)
+            const Text(
+              'No sales in the last 30 days.',
+              style: TextStyle(color: _textSecondary, fontSize: 12),
+            ),
           ...products.indexed.map(
             (entry) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -539,37 +806,42 @@ class _BestSellingCard extends StatelessWidget {
 }
 
 class _LowStockAlert extends StatelessWidget {
-  const _LowStockAlert({required this.count});
+  const _LowStockAlert({required this.count, required this.onTap});
 
   final int count;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF1F1),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.warning_amber_rounded, color: _red, size: 23),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              '$count products are low in stock',
-              style: const TextStyle(
-                fontFamily: _fontFamily,
-                color: _red,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                fontFeatures: _tabularFigures,
-                letterSpacing: 0,
+    return Material(
+      color: const Color(0xFFFFF1F1),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Row(
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: _red, size: 23),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '$count low-stock items',
+                  style: const TextStyle(
+                    fontFamily: _fontFamily,
+                    color: _red,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: _tabularFigures,
+                    letterSpacing: 0,
+                  ),
+                ),
               ),
-            ),
+              const Icon(Icons.chevron_right_rounded, color: _red),
+            ],
           ),
-          const Icon(Icons.chevron_right_rounded, color: _red),
-        ],
+        ),
       ),
     );
   }
@@ -590,13 +862,13 @@ class _DashboardCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
         border: Border.all(color: _border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0A17233C),
-            blurRadius: 12,
-            offset: Offset(0, 4),
+            blurRadius: 20,
+            offset: Offset(0, 8),
           ),
         ],
       ),
@@ -616,62 +888,9 @@ class _HomeNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NavigationBarTheme(
-      data: NavigationBarThemeData(
-        height: 70,
-        backgroundColor: Colors.white,
-        indicatorColor: _blueLight,
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
-            fontFamily: _fontFamily,
-            color: states.contains(WidgetState.selected)
-                ? _blue
-                : _textSecondary,
-            fontSize: 11,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w400,
-          ),
-        ),
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? _blue
-                : _textSecondary,
-            size: 22,
-          ),
-        ),
-      ),
-      child: NavigationBar(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: onSelected,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded),
-            label: 'Orders',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.qr_code_scanner_rounded),
-            label: 'Scan',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bar_chart_outlined),
-            selectedIcon: Icon(Icons.bar_chart_rounded),
-            label: 'Reports',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view_rounded),
-            label: 'More',
-          ),
-        ],
-      ),
+    return AppBottomNavigation(
+      selectedIndex: selectedIndex,
+      onSelected: onSelected,
     );
   }
 }
@@ -719,7 +938,7 @@ class _RevenueChartPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0x33176FF2), Color(0x00176FF2)],
+          colors: [Color(0x33008F6B), Color(0x00008F6B)],
         ).createShader(Offset.zero & size),
     );
 

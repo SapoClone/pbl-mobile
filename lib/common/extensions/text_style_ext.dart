@@ -5,16 +5,16 @@ import '../resources/dimens.dart';
 
 extension PlatFormThemeDataExtension on BuildContext {
   TextStyle? get regularSize14WhiteText => platformThemeData(
-        this,
-        material: (data) => data.textTheme.labelLarge?.copyWith(
-          color: Colors.white,
-          fontSize: Dimens.fontSize14,
-          fontWeight: FontWeight.w400,
-        ),
-        cupertino: (data) => data.textTheme.textStyle.copyWith(
-          color: Colors.white,
-          fontSize: Dimens.fontSize14,
-          fontWeight: FontWeight.w400,
-        ),
-      );
+    this,
+    material: (data) => data.textTheme.labelLarge?.copyWith(
+      color: Colors.white,
+      fontSize: Dimens.fontSize14,
+      fontWeight: FontWeight.w400,
+    ),
+    cupertino: (data) => data.textTheme.textStyle.copyWith(
+      color: Colors.white,
+      fontSize: Dimens.fontSize14,
+      fontWeight: FontWeight.w400,
+    ),
+  );
 }

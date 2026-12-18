@@ -9,6 +9,7 @@ class SignInState extends Equatable {
     this.obscurePassword = true,
     this.rememberMe = false,
     this.status = SignInStatus.initial,
+    this.needsTenantSetup = false,
     this.errorMessage,
   });
 
@@ -17,10 +18,15 @@ class SignInState extends Equatable {
   final bool obscurePassword;
   final bool rememberMe;
   final SignInStatus status;
+  final bool needsTenantSetup;
   final String? errorMessage;
 
-  bool get isEmailValid =>
-      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email.trim());
+  bool get isEmailValid {
+    final value = email.trim().toLowerCase();
+    return value == 'test1' ||
+        value == 'test2' ||
+        RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value);
+  }
 
   bool get isPasswordValid => password.length >= 6;
 
@@ -32,6 +38,7 @@ class SignInState extends Equatable {
     bool? obscurePassword,
     bool? rememberMe,
     SignInStatus? status,
+    bool? needsTenantSetup,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -41,17 +48,19 @@ class SignInState extends Equatable {
       obscurePassword: obscurePassword ?? this.obscurePassword,
       rememberMe: rememberMe ?? this.rememberMe,
       status: status ?? this.status,
+      needsTenantSetup: needsTenantSetup ?? this.needsTenantSetup,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
 
   @override
   List<Object?> get props => [
-        email,
-        password,
-        obscurePassword,
-        rememberMe,
-        status,
-        errorMessage,
-      ];
+    email,
+    password,
+    obscurePassword,
+    rememberMe,
+    status,
+    needsTenantSetup,
+    errorMessage,
+  ];
 }

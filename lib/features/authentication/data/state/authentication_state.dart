@@ -5,15 +5,11 @@ import '../../../../common/enums/loading_status.dart';
 /// TODO: This state is for template purpose
 ///
 class AuthenticationState extends Equatable {
-  const AuthenticationState({
-    this.loadingStatus = LoadingStatus.initial,
-  });
+  const AuthenticationState({this.loadingStatus = LoadingStatus.initial});
 
   final LoadingStatus loadingStatus;
 
-  AuthenticationState copyWith({
-    LoadingStatus? loadingStatus,
-  }) {
+  AuthenticationState copyWith({LoadingStatus? loadingStatus}) {
     return AuthenticationState(
       loadingStatus: loadingStatus ?? this.loadingStatus,
     );

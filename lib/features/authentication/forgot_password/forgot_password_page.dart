@@ -3,17 +3,24 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common/widgets/auth_form_widgets.dart';
+import '../../../core/api/api_service.dart';
+import '../../../core/di/di.dart';
 import '../../../navigation/route_const.dart';
 import 'forgot_password_cubit.dart';
 import 'forgot_password_state.dart';
 
 class ForgotPasswordPage extends StatelessWidget {
-  const ForgotPasswordPage({super.key});
+  const ForgotPasswordPage({this.initialEmail = '', super.key});
+
+  final String initialEmail;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ForgotPasswordCubit(),
+      create: (_) => ForgotPasswordCubit(
+        apiService: getIt<ApiService>(),
+        email: initialEmail,
+      ),
       child: const _ForgotPasswordView(),
     );
   }
@@ -28,10 +35,14 @@ class _ForgotPasswordView extends StatelessWidget {
       listenWhen: (previous, current) => previous.status != current.status,
       listener: (context, state) {
         if (state.status == ForgotPasswordStatus.success) {
-          context.pushNamed(
-            AppRouteName.resetPassword,
-            extra: state.email.trim(),
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'If the account exists, a reset link has been sent.',
+              ),
+            ),
           );
+          context.pushNamed(AppRouteName.resetPassword, extra: '');
         }
       },
       child: BlocBuilder<ForgotPasswordCubit, ForgotPasswordState>(
@@ -52,6 +63,7 @@ class _ForgotPasswordView extends StatelessWidget {
               AuthTextField(
                 hintText: 'Email',
                 prefixIcon: Icons.email_outlined,
+                initialValue: state.email,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.done,
                 onChanged: cubit.emailChanged,

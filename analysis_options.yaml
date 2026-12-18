@@ -7,6 +7,9 @@ analyzer:
     - lib/**/*.config.dart
     - lib/generated/**
     - packages/**
+    - build/**
+    - android/**
+    - ios/**
   language:
     strict-raw-types: false
   plugins:

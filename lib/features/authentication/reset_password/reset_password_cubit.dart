@@ -1,11 +1,24 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/api/api_parsing.dart';
+import '../../../core/api/api_service.dart';
 
 import 'reset_password_state.dart';
 
 class ResetPasswordCubit extends Cubit<ResetPasswordState> {
-  ResetPasswordCubit({required this.email}) : super(const ResetPasswordState());
+  ResetPasswordCubit({required this.token, required ApiService apiService})
+    : _apiService = apiService,
+      super(ResetPasswordState(token: token));
 
-  final String email;
+  final String token;
+  final ApiService _apiService;
+
+  void tokenChanged(String value) => emit(
+    state.copyWith(
+      token: value.trim(),
+      status: ResetPasswordStatus.initial,
+      clearError: true,
+    ),
+  );
 
   void passwordChanged(String value) {
     emit(
@@ -53,9 +66,29 @@ class ResetPasswordCubit extends Cubit<ResetPasswordState> {
       state.copyWith(status: ResetPasswordStatus.submitting, clearError: true),
     );
 
-    // TODO: Call the password reset API with the email and verification code.
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    emit(state.copyWith(status: ResetPasswordStatus.success));
+    if (state.token.isEmpty) {
+      emit(
+        state.copyWith(
+          status: ResetPasswordStatus.failure,
+          errorMessage:
+              'The reset link is missing or invalid. Open the link from your email.',
+        ),
+      );
+      return;
+    }
+    try {
+      await _apiService.resetPassword(
+        body: {'token': state.token, 'password': state.password},
+      );
+      emit(state.copyWith(status: ResetPasswordStatus.success));
+    } catch (error) {
+      emit(
+        state.copyWith(
+          status: ResetPasswordStatus.failure,
+          errorMessage: apiError(error),
+        ),
+      );
+    }
   }
 
   String? _validationMessage() {

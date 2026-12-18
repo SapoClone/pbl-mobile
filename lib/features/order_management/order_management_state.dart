@@ -2,25 +2,39 @@ import 'package:equatable/equatable.dart';
 
 enum OrderManagementStatus { initial, loading, success, failure }
 
-enum OrderFilter { all, newOrder, processing, completed }
+enum OrderFilter { all, newOrder, processing, completed, cancelled }
 
-enum OrderStatus { pending, completed, shipping, cancelled }
+enum OrderStatus { pending, processing, completed, cancelled }
 
 class OrderSummary extends Equatable {
   const OrderSummary({
     required this.code,
+    this.id,
+    this.version = 1,
     required this.channel,
     required this.amount,
     required this.status,
+    required this.branch,
   });
 
   final String code;
+  final String? id;
+  final int version;
   final String channel;
   final int amount;
   final OrderStatus status;
+  final String branch;
 
   @override
-  List<Object> get props => [code, channel, amount, status];
+  List<Object?> get props => [
+    code,
+    id,
+    version,
+    channel,
+    amount,
+    status,
+    branch,
+  ];
 }
 
 class TopSellingProduct extends Equatable {
@@ -41,6 +55,8 @@ class OrderManagementState extends Equatable {
     this.selectedFilter = OrderFilter.all,
     this.searchQuery = '',
     this.lowStockCount = 0,
+    this.todayOrderCount = 0,
+    this.fixedBranch,
     this.errorMessage,
   });
 
@@ -50,6 +66,8 @@ class OrderManagementState extends Equatable {
   final OrderFilter selectedFilter;
   final String searchQuery;
   final int lowStockCount;
+  final int todayOrderCount;
+  final String? fixedBranch;
   final String? errorMessage;
 
   List<OrderSummary> get visibleOrders {
@@ -59,13 +77,17 @@ class OrderManagementState extends Equatable {
           final matchesFilter = switch (selectedFilter) {
             OrderFilter.all => true,
             OrderFilter.newOrder => order.status == OrderStatus.pending,
-            OrderFilter.processing => order.status == OrderStatus.shipping,
+            OrderFilter.processing => order.status == OrderStatus.processing,
             OrderFilter.completed => order.status == OrderStatus.completed,
+            OrderFilter.cancelled => order.status == OrderStatus.cancelled,
           };
           final matchesSearch =
               normalizedQuery.isEmpty ||
               order.code.toLowerCase().contains(normalizedQuery) ||
               order.channel.toLowerCase().contains(normalizedQuery);
+          // Branch authorization/filtering is enforced by the Sales API using
+          // the active branch ID. A local name-vs-ID comparison can hide valid
+          // rows because the list contract returns branchId, not branchName.
           return matchesFilter && matchesSearch;
         })
         .toList(growable: false);
@@ -78,6 +100,8 @@ class OrderManagementState extends Equatable {
     OrderFilter? selectedFilter,
     String? searchQuery,
     int? lowStockCount,
+    int? todayOrderCount,
+    String? fixedBranch,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -88,6 +112,8 @@ class OrderManagementState extends Equatable {
       selectedFilter: selectedFilter ?? this.selectedFilter,
       searchQuery: searchQuery ?? this.searchQuery,
       lowStockCount: lowStockCount ?? this.lowStockCount,
+      todayOrderCount: todayOrderCount ?? this.todayOrderCount,
+      fixedBranch: fixedBranch ?? this.fixedBranch,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
@@ -100,6 +126,8 @@ class OrderManagementState extends Equatable {
     selectedFilter,
     searchQuery,
     lowStockCount,
+    todayOrderCount,
+    fixedBranch,
     errorMessage,
   ];
 }

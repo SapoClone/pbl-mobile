@@ -10,8 +10,8 @@ import '../state/authentication_state.dart';
 ///
 final counterNotifierProvider =
     NotifierProvider<AuthenticationNotifier, AuthenticationState>(
-  () => AuthenticationNotifier(getIt.get<AuthenticationRepository>()),
-);
+      () => AuthenticationNotifier(getIt.get<AuthenticationRepository>()),
+    );
 
 class AuthenticationNotifier extends Notifier<AuthenticationState> {
   AuthenticationNotifier(this._authenticationRepository);

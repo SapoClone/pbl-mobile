@@ -4,6 +4,7 @@ enum ResetPasswordStatus { initial, submitting, success, failure }
 
 class ResetPasswordState extends Equatable {
   const ResetPasswordState({
+    this.token = '',
     this.password = '',
     this.confirmPassword = '',
     this.obscurePassword = true,
@@ -13,6 +14,7 @@ class ResetPasswordState extends Equatable {
   });
 
   final String password;
+  final String token;
   final String confirmPassword;
   final bool obscurePassword;
   final bool obscureConfirmPassword;
@@ -22,6 +24,7 @@ class ResetPasswordState extends Equatable {
   bool get isFormValid => password.length >= 6 && password == confirmPassword;
 
   ResetPasswordState copyWith({
+    String? token,
     String? password,
     String? confirmPassword,
     bool? obscurePassword,
@@ -31,6 +34,7 @@ class ResetPasswordState extends Equatable {
     bool clearError = false,
   }) {
     return ResetPasswordState(
+      token: token ?? this.token,
       password: password ?? this.password,
       confirmPassword: confirmPassword ?? this.confirmPassword,
       obscurePassword: obscurePassword ?? this.obscurePassword,
@@ -43,11 +47,12 @@ class ResetPasswordState extends Equatable {
 
   @override
   List<Object?> get props => [
-        password,
-        confirmPassword,
-        obscurePassword,
-        obscureConfirmPassword,
-        status,
-        errorMessage,
-      ];
+    password,
+    token,
+    confirmPassword,
+    obscurePassword,
+    obscureConfirmPassword,
+    status,
+    errorMessage,
+  ];
 }

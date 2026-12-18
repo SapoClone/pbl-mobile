@@ -1,39 +1,151 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/api/api_parsing.dart';
+import '../../core/api/api_service.dart';
 import '../authentication/data/repository/authentication_repository.dart';
 import 'home_state.dart';
 
 class HomeCubit extends Cubit<HomeState> {
-  HomeCubit({required AuthenticationRepository authenticationRepository})
-    : _authenticationRepository = authenticationRepository,
-      super(const HomeState());
+  HomeCubit({
+    required AuthenticationRepository authenticationRepository,
+    ApiService? apiService,
+  }) : _apiService = apiService,
+       _authenticationRepository = authenticationRepository,
+       super(const HomeState());
 
   final AuthenticationRepository _authenticationRepository;
+  final ApiService? _apiService;
 
   Future<void> loadDashboard() async {
     emit(state.copyWith(status: HomeStatus.loading, clearError: true));
 
-    // TODO: Replace fake data with data from DashboardRepository.
-    await Future<void>.delayed(const Duration(milliseconds: 450));
+    final api = _apiService;
+    if (api == null) {
+      emit(
+        state.copyWith(
+          status: HomeStatus.failure,
+          errorMessage: 'Dashboard API is not configured.',
+        ),
+      );
+      return;
+    }
 
-    emit(
-      state.copyWith(
-        status: HomeStatus.success,
-        branchName: 'Hai Chau',
-        todayRevenue: 18500000,
-        revenueGrowth: 12.5,
-        orderCount: 42,
-        customerCount: 12,
-        weeklyRevenue: const [8.2, 9.1, 11.8, 9.7, 12.4, 10.8, 14.6],
-        bestSellingProducts: const [
-          BestSellingProduct(name: 'T-shirt', quantity: 120),
-          BestSellingProduct(name: 'Jeans', quantity: 87),
-          BestSellingProduct(name: 'Women dress', quantity: 56),
-        ],
-        lowStockCount: 8,
-      ),
-    );
+    final now = DateTime.now();
+    final today = _dateOnly(now);
+    final weekStart = _dateOnly(now.subtract(const Duration(days: 6)));
+    final bestSellerStart = _dateOnly(now.subtract(const Duration(days: 29)));
+    final activeBranchId = _authenticationRepository.activeBranchId;
+
+    try {
+      final responses = await Future.wait([
+        api.getDashboardOverview(
+          from: today,
+          to: today,
+          branchId: activeBranchId,
+        ),
+        api.getDashboardRevenueTrend(
+          from: weekStart,
+          to: today,
+          granularity: 'DAY',
+          branchId: activeBranchId,
+        ),
+        api.getDashboardTopProducts(
+          from: bestSellerStart,
+          to: today,
+          limit: 5,
+          sortBy: 'UNITS',
+          branchId: activeBranchId,
+        ),
+        api.getCustomerKpis(),
+      ]);
+
+      final overview = apiMap(responses[0]['data'] ?? responses[0]);
+      final metrics = apiMap(overview['metrics']);
+      final inventory = apiMap(overview['inventory']);
+      final revenue = apiMap(metrics['netSalesRevenue']);
+      final orders = apiMap(metrics['orderCount']);
+      final trendRows = apiItems(responses[1]);
+      final productRows = apiItems(responses[2]);
+      final customerSummary = apiMap(responses[3]['data'] ?? responses[3]);
+      var lowStockCount = apiNumber(inventory, [
+        'lowStockSkuCount',
+        'lowStockCount',
+      ]).toInt();
+      try {
+        final firstStockPage = await api.getStockLevels(
+          page: 1,
+          limit: 100,
+          level: 'below_min',
+          branchId: activeBranchId,
+        );
+        final lowStockRows = <Map<String, dynamic>>[
+          ...apiItems(firstStockPage),
+        ];
+        final pagination = apiMap(firstStockPage['pagination']);
+        final totalPages = apiNumber(pagination, ['totalPages'], 1).toInt();
+        for (var page = 2; page <= totalPages; page++) {
+          lowStockRows.addAll(
+            apiItems(
+              await api.getStockLevels(
+                page: page,
+                limit: 100,
+                level: 'below_min',
+                branchId: activeBranchId,
+              ),
+            ),
+          );
+        }
+        lowStockCount = lowStockRows.length;
+      } catch (_) {
+        // Keep dashboard metrics visible if the live alert query is unavailable.
+      }
+
+      emit(
+        state.copyWith(
+          status: HomeStatus.success,
+          branchName: normalizeApiText(
+            _authenticationRepository.activeBranchName.isEmpty
+                ? 'All branches'
+                : _authenticationRepository.activeBranchName,
+          ),
+          todayRevenue: apiNumber(revenue, ['current']).toInt(),
+          revenueGrowth: apiNumber(revenue, ['growthPct']).toDouble(),
+          orderCount: apiNumber(orders, ['current']).toInt(),
+          customerCount: apiNumber(customerSummary, ['total']).toInt(),
+          weeklyRevenue: trendRows
+              .map(
+                (row) => apiNumber(row, [
+                  'netSalesRevenue',
+                  'revenue',
+                  'gmv',
+                ]).toDouble(),
+              )
+              .toList(growable: false),
+          bestSellingProducts: productRows
+              .map(
+                (row) => BestSellingProduct(
+                  name: apiString(row, ['productName', 'name', 'skuCode']),
+                  quantity: apiNumber(row, ['unitsSold', 'quantity']).toInt(),
+                ),
+              )
+              .toList(growable: false),
+          lowStockCount: lowStockCount,
+        ),
+      );
+    } catch (error) {
+      emit(
+        state.copyWith(
+          status: HomeStatus.failure,
+          errorMessage: apiError(error),
+        ),
+      );
+    }
   }
+
+  String _dateOnly(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}-'
+      '${value.day.toString().padLeft(2, '0')}';
 
   void navigationChanged(int index) {
     emit(state.copyWith(selectedNavigationIndex: index));

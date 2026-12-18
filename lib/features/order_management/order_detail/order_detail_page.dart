@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
+import '../../../common/resources/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../common/resources/app_theme.dart';
+import '../../../core/api/api_service.dart';
+import '../../../core/di/di.dart';
 import '../../../navigation/route_const.dart';
 import '../order_management_state.dart';
 import 'order_detail_cubit.dart';
 import 'order_detail_state.dart';
 
-const _blue = Color(0xFF0B6EF3);
-const _blueLight = Color(0xFFEAF3FF);
-const _background = Color(0xFFF6F8FC);
+const _blue = AppColors.brand;
+const _blueLight = AppColors.brandLight;
+const _background = AppTheme.background;
 const _textPrimary = Color(0xFF13213A);
 const _textSecondary = Color(0xFF7E8AA0);
 const _border = Color(0xFFE2E8F0);
@@ -22,14 +25,23 @@ const _fontFamily = AppTheme.fontFamily;
 const _tabularFigures = <FontFeature>[FontFeature.tabularFigures()];
 
 class OrderDetailPage extends StatelessWidget {
-  const OrderDetailPage({required this.orderCode, super.key});
+  const OrderDetailPage({
+    required this.orderCode,
+    required this.orderId,
+    super.key,
+  });
 
   final String orderCode;
+  final String orderId;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => OrderDetailCubit(orderCode: orderCode)..loadOrder(),
+      create: (_) => OrderDetailCubit(
+        orderId: orderId,
+        orderCode: orderCode,
+        apiService: getIt<ApiService>(),
+      )..loadOrder(),
       child: const _OrderDetailView(),
     );
   }
@@ -62,11 +74,29 @@ class _OrderDetailView extends StatelessWidget {
                       ? const Center(
                           child: CircularProgressIndicator(color: _blue),
                         )
+                      : state.status == OrderDetailStatus.failure
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                state.errorMessage ?? 'Unable to load order.',
+                              ),
+                              TextButton(
+                                onPressed: context
+                                    .read<OrderDetailCubit>()
+                                    .loadOrder,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        )
                       : _DetailContent(state: state),
                 ),
                 if (state.status == OrderDetailStatus.success)
                   _UpdateButton(
-                    isCompleted: state.orderStatus == OrderStatus.completed,
+                    isEnabled: state.canUpdate,
+                    label: state.nextActionLabel,
                     onPressed: context.read<OrderDetailCubit>().updateOrder,
                   ),
               ],
@@ -179,7 +209,7 @@ class _OrderStatusCard extends StatelessWidget {
             height: 38,
             decoration: BoxDecoration(
               color: const Color(0xFFFFECEC),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: const Icon(
               Icons.shopping_bag_outlined,
@@ -315,7 +345,7 @@ class _ProductsCard extends StatelessWidget {
                   height: 52,
                   decoration: BoxDecoration(
                     color: _background,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
                     Icons.checkroom_rounded,
@@ -387,6 +417,8 @@ class _PaymentSummary extends StatelessWidget {
           _SummaryRow(label: 'Subtotal', value: state.subtotal),
           const SizedBox(height: 10),
           _SummaryRow(label: 'Shipping fee', value: state.shippingFee),
+          if (state.taxAmount > 0)
+            _SummaryRow(label: 'Tax', value: state.taxAmount),
           const SizedBox(height: 10),
           _SummaryRow(label: 'Discount', value: -state.discount),
           const Padding(
@@ -548,9 +580,14 @@ class _WhiteCard extends StatelessWidget {
 }
 
 class _UpdateButton extends StatelessWidget {
-  const _UpdateButton({required this.isCompleted, required this.onPressed});
+  const _UpdateButton({
+    required this.isEnabled,
+    required this.label,
+    required this.onPressed,
+  });
 
-  final bool isCompleted;
+  final bool isEnabled;
+  final String label;
   final VoidCallback onPressed;
 
   @override
@@ -565,16 +602,16 @@ class _UpdateButton extends StatelessWidget {
         width: double.infinity,
         height: 52,
         child: FilledButton(
-          onPressed: isCompleted ? null : onPressed,
+          onPressed: isEnabled ? onPressed : null,
           style: FilledButton.styleFrom(
             backgroundColor: _blue,
             disabledBackgroundColor: _green,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
             ),
           ),
           child: Text(
-            isCompleted ? 'Order completed' : 'Update order',
+            label,
             style: const TextStyle(
               fontFamily: _fontFamily,
               color: Colors.white,
@@ -592,7 +629,7 @@ class _UpdateButton extends StatelessWidget {
   return switch (status) {
     OrderStatus.pending => (label: 'Pending', color: _orange),
     OrderStatus.completed => (label: 'Completed', color: _green),
-    OrderStatus.shipping => (label: 'Shipping', color: _blue),
+    OrderStatus.processing => (label: 'Processing', color: _blue),
     OrderStatus.cancelled => (label: 'Cancelled', color: _red),
   };
 }

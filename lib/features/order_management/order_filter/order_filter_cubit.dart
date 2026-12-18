@@ -4,7 +4,10 @@ import '../order_management_state.dart';
 import 'order_filter_state.dart';
 
 class OrderFilterCubit extends Cubit<OrderFilterState> {
-  OrderFilterCubit() : super(const OrderFilterState());
+  OrderFilterCubit({this.fixedBranch})
+    : super(OrderFilterState(branch: fixedBranch ?? 'All branches'));
+
+  final String? fixedBranch;
 
   void statusChanged(OrderFilter status) {
     emit(state.copyWith(status: status));
@@ -26,6 +29,7 @@ class OrderFilterCubit extends Cubit<OrderFilterState> {
   }
 
   void branchChanged(String branch) {
+    if (fixedBranch != null) return;
     emit(state.copyWith(branch: branch));
   }
 
@@ -34,6 +38,6 @@ class OrderFilterCubit extends Cubit<OrderFilterState> {
   }
 
   void reset() {
-    emit(const OrderFilterState());
+    emit(OrderFilterState(branch: fixedBranch ?? 'All branches'));
   }
 }
