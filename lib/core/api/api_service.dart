@@ -126,6 +126,18 @@ abstract class ApiService {
     @Query('branchId') String? branchId,
   });
 
+  @GET('/inventory/api/v1/stocks')
+  Future<Map<String, dynamic>> getWarehouseStocks({
+    @Query('page') int page = 1,
+    @Query('limit') int limit = 100,
+    @Query('warehouseId') required String warehouseId,
+  });
+
+  @GET(ApiEndpoints.stockThresholds)
+  Future<List<dynamic>> getWarehouseStockThresholds({
+    @Query('warehouseId') required String warehouseId,
+  });
+
   @GET(ApiEndpoints.stockLots)
   Future<Map<String, dynamic>> getStockLots({
     @Query('page') int page = 1,
@@ -157,10 +169,7 @@ abstract class ApiService {
   });
 
   @GET(ApiEndpoints.warehouses)
-  Future<List<dynamic>> getWarehouses({
-    @Query('kind') String? kind,
-    @Query('branchId') String? branchId,
-  });
+  Future<List<dynamic>> getWarehouses({@Query('branchId') String? branchId});
 
   @POST(ApiEndpoints.stockReceipts)
   Future<Map<String, dynamic>> createStockReceipt({
@@ -190,7 +199,10 @@ abstract class ApiService {
   Future<Map<String, dynamic>> getOrders({
     @Query('page') int page = 1,
     @Query('limit') int limit = 100,
+    @Query('sort') String sort = 'createdAt',
+    @Query('order') String order = 'desc',
     @Query('branchId') String? branchId,
+    @Query('customerId') String? customerId,
   });
 
   @GET('${ApiEndpoints.orders}/{id}')
@@ -245,6 +257,9 @@ abstract class ApiService {
   @GET(ApiEndpoints.customerSummary)
   Future<Map<String, dynamic>> getCustomerKpis();
 
+  @GET('/customer/api/v1/membership-tiers')
+  Future<List<dynamic>> getMembershipTiers();
+
   @GET('${ApiEndpoints.customers}/{id}')
   Future<Map<String, dynamic>> getCustomer(@Path('id') String id);
 
@@ -291,6 +306,13 @@ abstract class ApiService {
   Future<Map<String, dynamic>> getHourlySalesSummary({
     @Query('date') required String date,
     @Query('compareDate') String? compareDate,
+    @Query('branchId') String? branchId,
+  });
+
+  @GET('/insight/api/v1/sales-summary/daily')
+  Future<Map<String, dynamic>> getDailySalesSummary({
+    @Query('from') required String from,
+    @Query('to') required String to,
     @Query('branchId') String? branchId,
   });
 

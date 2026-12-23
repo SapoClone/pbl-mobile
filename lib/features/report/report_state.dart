@@ -51,7 +51,7 @@ class BranchReport extends Equatable {
 class ReportState extends Equatable {
   const ReportState({
     this.status = ReportStatus.initial,
-    this.period = ReportPeriod.today,
+    this.period = ReportPeriod.sevenDays,
     this.revenue = 0,
     this.revenueGrowth = 0,
     this.orderCount = 0,

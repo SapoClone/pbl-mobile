@@ -132,7 +132,7 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
   String _timelineLabel(String type, String status) {
     final normalized = status.toLowerCase();
     final label = switch (normalized) {
-      'new' || 'pending' => 'New order',
+      'new' || 'pending' => 'Pending order',
       'confirmed' => 'Confirmed',
       'packing' => 'Packing',
       'shipping' => 'Shipping',

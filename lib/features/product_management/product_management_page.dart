@@ -156,11 +156,11 @@ class _ProductManagementView extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      _ChannelFilterBar(
-                        selectedChannel: state.selectedChannel,
+                      _ProductFilterBar(
+                        selectedFilter: state.selectedFilter,
                         onChanged: context
                             .read<ProductManagementCubit>()
-                            .channelChanged,
+                            .filterChanged,
                       ),
                       const SizedBox(height: 12),
                       if (state.visibleProducts.isEmpty)
@@ -265,18 +265,6 @@ class _ProductTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    Wrap(
-                      spacing: 4,
-                      runSpacing: 4,
-                      children: product.salesChannels
-                          .map(
-                            (channel) => _ChannelBadge(
-                              label: _salesChannelLabel(channel),
-                            ),
-                          )
-                          .toList(growable: false),
-                    ),
-                    const SizedBox(height: 5),
                     if (lot == null)
                       Text(
                         product.lotHistoryLoaded
@@ -354,14 +342,14 @@ class _ProductTile extends StatelessWidget {
   }
 }
 
-class _ChannelFilterBar extends StatelessWidget {
-  const _ChannelFilterBar({
-    required this.selectedChannel,
+class _ProductFilterBar extends StatelessWidget {
+  const _ProductFilterBar({
+    required this.selectedFilter,
     required this.onChanged,
   });
 
-  final ProductChannelFilter selectedChannel;
-  final ValueChanged<ProductChannelFilter> onChanged;
+  final ProductFilter selectedFilter;
+  final ValueChanged<ProductFilter> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -369,20 +357,20 @@ class _ChannelFilterBar extends StatelessWidget {
       height: 38,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: ProductChannelFilter.values.length,
+        itemCount: ProductFilter.values.length,
         separatorBuilder: (_, _) => const SizedBox(width: 7),
         itemBuilder: (context, index) {
-          final channel = ProductChannelFilter.values[index];
-          final selected = channel == selectedChannel;
+          final filter = ProductFilter.values[index];
+          final selected = filter == selectedFilter;
           return ChoiceChip(
             selected: selected,
             showCheckmark: false,
             avatar: Icon(
-              _channelIcon(channel),
+              _productFilterIcon(filter),
               size: 16,
               color: selected ? Colors.white : _textSecondary,
             ),
-            label: Text(_channelFilterLabel(channel)),
+            label: Text(_productFilterLabel(filter)),
             labelStyle: TextStyle(
               fontFamily: _fontFamily,
               color: selected ? Colors.white : _textPrimary,
@@ -395,35 +383,9 @@ class _ChannelFilterBar extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
-            onSelected: (_) => onChanged(channel),
+            onSelected: (_) => onChanged(filter),
           );
         },
-      ),
-    );
-  }
-}
-
-class _ChannelBadge extends StatelessWidget {
-  const _ChannelBadge({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: _blue.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(5),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontFamily: _fontFamily,
-          color: _blue,
-          fontSize: 8,
-          fontWeight: FontWeight.w600,
-        ),
       ),
     );
   }
@@ -485,34 +447,20 @@ class _EmptyProducts extends StatelessWidget {
   }
 }
 
-String _channelFilterLabel(ProductChannelFilter channel) {
-  return switch (channel) {
-    ProductChannelFilter.all => 'All',
-    ProductChannelFilter.pos => 'POS',
-    ProductChannelFilter.shopee => 'Shopee',
-    ProductChannelFilter.lazada => 'Lazada',
-    ProductChannelFilter.website => 'Website',
-    ProductChannelFilter.tiktokShop => 'TikTok Shop',
+String _productFilterLabel(ProductFilter filter) {
+  return switch (filter) {
+    ProductFilter.all => 'All',
+    ProductFilter.active => 'Active',
+    ProductFilter.lowStock => 'Low stock',
+    ProductFilter.outOfStock => 'Out of stock',
   };
 }
 
-String _salesChannelLabel(ProductSalesChannel channel) {
-  return switch (channel) {
-    ProductSalesChannel.pos => 'POS',
-    ProductSalesChannel.shopee => 'Shopee',
-    ProductSalesChannel.lazada => 'Lazada',
-    ProductSalesChannel.website => 'Website',
-    ProductSalesChannel.tiktokShop => 'TikTok Shop',
-  };
-}
-
-IconData _channelIcon(ProductChannelFilter channel) {
-  return switch (channel) {
-    ProductChannelFilter.all => Icons.apps_rounded,
-    ProductChannelFilter.pos => Icons.point_of_sale_rounded,
-    ProductChannelFilter.shopee => Icons.shopping_bag_rounded,
-    ProductChannelFilter.lazada => Icons.local_mall_rounded,
-    ProductChannelFilter.website => Icons.language_rounded,
-    ProductChannelFilter.tiktokShop => Icons.music_note_rounded,
+IconData _productFilterIcon(ProductFilter filter) {
+  return switch (filter) {
+    ProductFilter.all => Icons.apps_rounded,
+    ProductFilter.active => Icons.check_circle_outline_rounded,
+    ProductFilter.lowStock => Icons.warning_amber_rounded,
+    ProductFilter.outOfStock => Icons.remove_shopping_cart_outlined,
   };
 }

@@ -6,6 +6,8 @@ enum OrderFilter { all, newOrder, processing, completed, cancelled }
 
 enum OrderStatus { pending, processing, completed, cancelled }
 
+enum OrderChannelFilter { all, pos, shopee, lazada, website, tiktokShop }
+
 class OrderSummary extends Equatable {
   const OrderSummary({
     required this.code,
@@ -53,6 +55,7 @@ class OrderManagementState extends Equatable {
     this.orders = const [],
     this.topSellingProducts = const [],
     this.selectedFilter = OrderFilter.all,
+    this.selectedChannels = const {OrderChannelFilter.all},
     this.searchQuery = '',
     this.lowStockCount = 0,
     this.todayOrderCount = 0,
@@ -64,6 +67,7 @@ class OrderManagementState extends Equatable {
   final List<OrderSummary> orders;
   final List<TopSellingProduct> topSellingProducts;
   final OrderFilter selectedFilter;
+  final Set<OrderChannelFilter> selectedChannels;
   final String searchQuery;
   final int lowStockCount;
   final int todayOrderCount;
@@ -85,10 +89,21 @@ class OrderManagementState extends Equatable {
               normalizedQuery.isEmpty ||
               order.code.toLowerCase().contains(normalizedQuery) ||
               order.channel.toLowerCase().contains(normalizedQuery);
-          // Branch authorization/filtering is enforced by the Sales API using
-          // the active branch ID. A local name-vs-ID comparison can hide valid
-          // rows because the list contract returns branchId, not branchName.
-          return matchesFilter && matchesSearch;
+          final normalizedChannel = order.channel.toLowerCase();
+          final matchesChannel =
+              selectedChannels.contains(OrderChannelFilter.all) ||
+              (selectedChannels.contains(OrderChannelFilter.pos) &&
+                  normalizedChannel == 'pos') ||
+              (selectedChannels.contains(OrderChannelFilter.shopee) &&
+                  normalizedChannel == 'shopee') ||
+              (selectedChannels.contains(OrderChannelFilter.lazada) &&
+                  normalizedChannel == 'lazada') ||
+              (selectedChannels.contains(OrderChannelFilter.website) &&
+                  normalizedChannel == 'website') ||
+              (selectedChannels.contains(OrderChannelFilter.tiktokShop) &&
+                  (normalizedChannel == 'tiktok shop' ||
+                      normalizedChannel == 'tiktok_shop'));
+          return matchesFilter && matchesSearch && matchesChannel;
         })
         .toList(growable: false);
   }
@@ -98,6 +113,7 @@ class OrderManagementState extends Equatable {
     List<OrderSummary>? orders,
     List<TopSellingProduct>? topSellingProducts,
     OrderFilter? selectedFilter,
+    Set<OrderChannelFilter>? selectedChannels,
     String? searchQuery,
     int? lowStockCount,
     int? todayOrderCount,
@@ -110,6 +126,7 @@ class OrderManagementState extends Equatable {
       orders: orders ?? this.orders,
       topSellingProducts: topSellingProducts ?? this.topSellingProducts,
       selectedFilter: selectedFilter ?? this.selectedFilter,
+      selectedChannels: selectedChannels ?? this.selectedChannels,
       searchQuery: searchQuery ?? this.searchQuery,
       lowStockCount: lowStockCount ?? this.lowStockCount,
       todayOrderCount: todayOrderCount ?? this.todayOrderCount,
@@ -124,6 +141,7 @@ class OrderManagementState extends Equatable {
     orders,
     topSellingProducts,
     selectedFilter,
+    selectedChannels,
     searchQuery,
     lowStockCount,
     todayOrderCount,

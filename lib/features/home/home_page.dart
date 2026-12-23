@@ -56,7 +56,7 @@ class _HomeView extends StatelessWidget {
               children: [
                 _HomeHero(
                   branchName: state.branchName,
-                  revenue: state.todayRevenue,
+                  revenue: state.periodRevenue,
                   growth: state.revenueGrowth,
                   chartValues: state.weeklyRevenue,
                   onLogout: () async {
@@ -382,7 +382,7 @@ class _HomeHero extends StatelessWidget {
             ],
           ),
           const Text(
-            "Today's revenue",
+            'Revenue (7 days)',
             style: TextStyle(
               fontFamily: _fontFamily,
               color: Color(0xCCFFFFFF),
@@ -556,7 +556,7 @@ class _RevenueCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  "Today's revenue",
+                  'Revenue (7 days)',
                   style: TextStyle(
                     fontFamily: _fontFamily,
                     color: _textSecondary,

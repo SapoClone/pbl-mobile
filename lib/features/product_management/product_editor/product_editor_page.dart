@@ -125,7 +125,7 @@ class _ProductEditorView extends StatelessWidget {
                       ),
                     ),
                     subtitle: const Text(
-                      'The product can be sold on active sales channels.',
+                      'Available for sales and inventory operations.',
                       style: TextStyle(
                         fontFamily: _fontFamily,
                         color: _textSecondary,
