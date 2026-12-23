@@ -30,7 +30,7 @@ class InventoryListPage extends StatelessWidget {
     final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
       create: (_) => InventoryManagementCubit(
-        initialWarehouse: auth.activeBranchName,
+        initialWarehouse: 'All warehouses',
         branchId: auth.activeBranchId,
         apiService: getIt<ApiService>(),
       )..loadInventory(),

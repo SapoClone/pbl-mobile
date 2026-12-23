@@ -29,10 +29,8 @@ class ReportPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
       create: (_) => ReportCubit(
-        branchId: auth.activeBranchId,
         apiService: getIt<ApiService>(),
       )..load(),
       child: const _ReportView(),
@@ -191,10 +189,8 @@ class ReportDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = getIt<AuthenticationRepository>();
     return BlocProvider(
       create: (_) => ReportCubit(
-        branchId: auth.activeBranchId,
         apiService: getIt<ApiService>(),
       )..load(),
       child: BlocBuilder<ReportCubit, ReportState>(
@@ -291,183 +287,31 @@ class _PeriodSelector extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
-        children:
-            items.map((item) {
-              final active = state.period == item.$1;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(item.$2),
-                  selected: active,
-                  showCheckmark: false,
-                  selectedColor: _blue,
-                  backgroundColor: Colors.white,
-                  side: BorderSide(color: active ? _blue : _border),
-                  labelStyle: TextStyle(
-                    fontFamily: _fontFamily,
-                    color: active ? Colors.white : _textSecondary,
-                    fontSize: 11,
-                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                  onSelected: (_) =>
-                      context.read<ReportCubit>().load(period: item.$1),
-                ),
-              );
-            }).toList()..add(
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(_customPeriodLabel(state)),
-                  avatar: state.period == ReportPeriod.custom
-                      ? null
-                      : const Icon(Icons.calendar_month_outlined, size: 15),
-                  selected: state.period == ReportPeriod.custom,
-                  showCheckmark: false,
-                  selectedColor: _blue,
-                  backgroundColor: Colors.white,
-                  side: BorderSide(
-                    color: state.period == ReportPeriod.custom
-                        ? _blue
-                        : _border,
-                  ),
-                  labelStyle: TextStyle(
-                    fontFamily: _fontFamily,
-                    color: state.period == ReportPeriod.custom
-                        ? Colors.white
-                        : _textSecondary,
-                    fontSize: 11,
-                    fontWeight: state.period == ReportPeriod.custom
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                  ),
-                  onSelected: (_) => _selectCustomPeriod(context, state),
-                ),
+        children: items.map((item) {
+          final active = state.period == item.$1;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(item.$2),
+              selected: active,
+              showCheckmark: false,
+              selectedColor: _blue,
+              backgroundColor: Colors.white,
+              side: BorderSide(color: active ? _blue : _border),
+              labelStyle: TextStyle(
+                fontFamily: _fontFamily,
+                color: active ? Colors.white : _textSecondary,
+                fontSize: 11,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
               ),
+              onSelected: (_) =>
+                  context.read<ReportCubit>().load(period: item.$1),
             ),
+          );
+        }).toList(),
       ),
     );
   }
-}
-
-enum _CustomPeriodMode { singleDay, dateRange }
-
-Future<void> _selectCustomPeriod(
-  BuildContext context,
-  ReportState state,
-) async {
-  final mode = await showModalBottomSheet<_CustomPeriodMode>(
-    context: context,
-    showDragHandle: true,
-    backgroundColor: Colors.white,
-    builder: (sheetContext) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Select report period', style: _titleStyle),
-            const SizedBox(height: 8),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.today_outlined, color: _blue),
-              title: const Text('Specific date'),
-              subtitle: const Text('View a report for one day'),
-              onTap: () =>
-                  Navigator.pop(sheetContext, _CustomPeriodMode.singleDay),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.date_range_outlined, color: _blue),
-              title: const Text('Date range'),
-              subtitle: const Text('Select a start and end date'),
-              onTap: () =>
-                  Navigator.pop(sheetContext, _CustomPeriodMode.dateRange),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-  if (mode == null || !context.mounted) return;
-
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final firstDate = DateTime(2000);
-  if (mode == _CustomPeriodMode.singleDay) {
-    final selectedDate = await showDatePicker(
-      context: context,
-      initialDate: state.customStartDate ?? today,
-      firstDate: firstDate,
-      lastDate: today,
-      helpText: 'SELECT REPORT DATE',
-      cancelText: 'CANCEL',
-      confirmText: 'SELECT',
-      builder: _buildDatePickerTheme,
-    );
-    if (selectedDate == null || !context.mounted) return;
-    await context.read<ReportCubit>().load(
-      period: ReportPeriod.custom,
-      customStartDate: selectedDate,
-      customEndDate: selectedDate,
-    );
-    return;
-  }
-
-  final initialStart = state.customStartDate ?? today;
-  final initialEnd = state.customEndDate ?? initialStart;
-  final selectedRange = await showDateRangePicker(
-    context: context,
-    firstDate: firstDate,
-    lastDate: today,
-    initialDateRange: DateTimeRange(start: initialStart, end: initialEnd),
-    helpText: 'SELECT REPORT DATE RANGE',
-    cancelText: 'CANCEL',
-    confirmText: 'SELECT',
-    saveText: 'SELECT',
-    builder: _buildDatePickerTheme,
-  );
-  if (selectedRange == null || !context.mounted) return;
-  await context.read<ReportCubit>().load(
-    period: ReportPeriod.custom,
-    customStartDate: selectedRange.start,
-    customEndDate: selectedRange.end,
-  );
-}
-
-Widget _buildDatePickerTheme(BuildContext context, Widget? child) {
-  final baseTheme = ThemeData.light(useMaterial3: true);
-  return Theme(
-    data: baseTheme.copyWith(
-      textTheme: baseTheme.textTheme.apply(fontFamily: _fontFamily),
-      primaryTextTheme: baseTheme.primaryTextTheme.apply(
-        fontFamily: _fontFamily,
-      ),
-      scaffoldBackgroundColor: Colors.white,
-      canvasColor: Colors.white,
-      dialogTheme: const DialogThemeData(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-      ),
-      colorScheme: baseTheme.colorScheme.copyWith(
-        primary: _blue,
-        onPrimary: Colors.white,
-        surface: Colors.white,
-        onSurface: _textPrimary,
-      ),
-      datePickerTheme: const DatePickerThemeData(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        headerBackgroundColor: Colors.white,
-        headerForegroundColor: _textPrimary,
-        rangePickerBackgroundColor: Colors.white,
-        rangePickerSurfaceTintColor: Colors.transparent,
-        rangePickerHeaderBackgroundColor: Colors.white,
-        rangePickerHeaderForegroundColor: _textPrimary,
-      ),
-    ),
-    child: child ?? const SizedBox.shrink(),
-  );
 }
 
 String _customPeriodLabel(ReportState state) {
@@ -816,7 +660,7 @@ class _ReportLink extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: _fontFamily,
                         color: _textSecondary,
                         fontSize: 11,
@@ -889,6 +733,15 @@ class _InteractiveBarChartState extends State<_InteractiveBarChart> {
         const chartHeight = 150.0;
         const tooltipWidth = 116.0;
         final slot = width / widget.values.length;
+        final labelStep = widget.values.length > 20
+            ? (widget.values.length / 6).ceil()
+            : 1;
+        final labelIndexes = <int>{
+          for (var index = 0; index < widget.values.length; index += labelStep)
+            index,
+          widget.values.length - 1,
+        }.toList()..sort();
+        final labelWidth = math.min(48.0, width).toDouble();
         final maxValue = math.max(widget.values.reduce(math.max), 1.0);
         final selected = _selectedIndex;
         final tooltipLeft = selected == null
@@ -930,21 +783,23 @@ class _InteractiveBarChartState extends State<_InteractiveBarChart> {
                     ),
                   ),
                 ),
-                for (var index = 0; index < widget.values.length; index++)
+                for (final index in labelIndexes)
                   Positioned(
                     top: 158,
-                    left: index * slot,
-                    width: slot,
+                    left: (index * slot + slot / 2 - labelWidth / 2)
+                        .clamp(0.0, math.max(0.0, width - labelWidth))
+                        .toDouble(),
+                    width: labelWidth,
                     child: Text(
                       index < widget.labels.length
                           ? widget.labels[index]
                           : '${index + 1}',
                       textAlign: TextAlign.center,
                       maxLines: 1,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: _fontFamily,
                         color: _textSecondary,
-                        fontSize: 10,
+                        fontSize: widget.values.length > 20 ? 9 : 10,
                       ),
                     ),
                   ),

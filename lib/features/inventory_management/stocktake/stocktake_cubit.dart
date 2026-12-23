@@ -21,10 +21,7 @@ class StocktakeCubit extends Cubit<StocktakeState> {
   Future<void> loadWarehouses() async {
     emit(state.copyWith(isLoading: true, clearError: true));
     try {
-      final response = await _apiService.getWarehouses(
-        kind: 'BRANCH',
-        branchId: _branchId,
-      );
+      final response = await _apiService.getWarehouses(branchId: _branchId);
       final warehouses = apiItems({'data': response})
           .map(
             (raw) => StocktakeWarehouse(

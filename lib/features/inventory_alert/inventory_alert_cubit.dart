@@ -63,7 +63,7 @@ class InventoryAlertCubit extends Cubit<InventoryAlertState> {
       var warehouseRows = <Map<String, dynamic>>[];
       try {
         warehouseRows = apiItems({
-          'data': await api.getWarehouses(kind: 'BRANCH', branchId: branchId),
+          'data': await api.getWarehouses(branchId: branchId),
         });
       } catch (_) {
         // Branch names and IDs fall back to the stock-level response.
@@ -97,7 +97,9 @@ class InventoryAlertCubit extends Cubit<InventoryAlertState> {
                 'branchName',
                 'warehouseName',
               ], branchNames[branchId] ?? branchId),
-              warehouseId: warehouseIds[branchId],
+              warehouseId: apiString(raw, [
+                'warehouseId',
+              ], warehouseIds[branchId] ?? ''),
               barcode: apiString(raw, ['barcode']),
             );
           })

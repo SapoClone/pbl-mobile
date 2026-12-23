@@ -16,7 +16,7 @@ class HomeState extends Equatable {
   const HomeState({
     this.status = HomeStatus.initial,
     this.branchName = 'All branches',
-    this.todayRevenue = 0,
+    this.periodRevenue = 0,
     this.revenueGrowth = 0,
     this.orderCount = 0,
     this.customerCount = 0,
@@ -29,7 +29,7 @@ class HomeState extends Equatable {
 
   final HomeStatus status;
   final String branchName;
-  final int todayRevenue;
+  final int periodRevenue;
   final double revenueGrowth;
   final int orderCount;
   final int customerCount;
@@ -42,7 +42,7 @@ class HomeState extends Equatable {
   HomeState copyWith({
     HomeStatus? status,
     String? branchName,
-    int? todayRevenue,
+    int? periodRevenue,
     double? revenueGrowth,
     int? orderCount,
     int? customerCount,
@@ -56,7 +56,7 @@ class HomeState extends Equatable {
     return HomeState(
       status: status ?? this.status,
       branchName: branchName ?? this.branchName,
-      todayRevenue: todayRevenue ?? this.todayRevenue,
+      periodRevenue: periodRevenue ?? this.periodRevenue,
       revenueGrowth: revenueGrowth ?? this.revenueGrowth,
       orderCount: orderCount ?? this.orderCount,
       customerCount: customerCount ?? this.customerCount,
@@ -73,7 +73,7 @@ class HomeState extends Equatable {
   List<Object?> get props => [
     status,
     branchName,
-    todayRevenue,
+    periodRevenue,
     revenueGrowth,
     orderCount,
     customerCount,

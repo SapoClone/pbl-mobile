@@ -140,6 +140,22 @@ class _OrdersHeader extends StatelessWidget {
               if (context.mounted && filter != null) {
                 context.read<OrderManagementCubit>().filterChanged(
                   filter.status,
+                  channels: filter.channels
+                      .map(
+                        (channel) => switch (channel) {
+                          SalesChannelFilter.all => OrderChannelFilter.all,
+                          SalesChannelFilter.pos => OrderChannelFilter.pos,
+                          SalesChannelFilter.shopee =>
+                            OrderChannelFilter.shopee,
+                          SalesChannelFilter.lazada =>
+                            OrderChannelFilter.lazada,
+                          SalesChannelFilter.website =>
+                            OrderChannelFilter.website,
+                          SalesChannelFilter.tiktokShop =>
+                            OrderChannelFilter.tiktokShop,
+                        },
+                      )
+                      .toSet(),
                 );
               }
             },
@@ -201,7 +217,7 @@ class _OrderFilters extends StatelessWidget {
   Widget build(BuildContext context) {
     const filters = [
       (OrderFilter.all, 'All'),
-      (OrderFilter.newOrder, 'New'),
+      (OrderFilter.newOrder, 'Pending'),
       (OrderFilter.processing, 'Processing'),
       (OrderFilter.completed, 'Completed'),
       (OrderFilter.cancelled, 'Cancelled'),

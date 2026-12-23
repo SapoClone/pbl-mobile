@@ -1,7 +1,12 @@
 import 'dart:convert';
 
 List<Map<String, dynamic>> apiItems(Map<String, dynamic> response) {
-  final value = response['data'] ?? response['items'] ?? response['rows'];
+  final value =
+      response['data'] ??
+      response['items'] ??
+      response['rows'] ??
+      response['series'] ??
+      response['points'];
   if (value is Map) return apiItems(Map<String, dynamic>.from(value));
   if (value is! List) return const [];
   return value

@@ -71,7 +71,7 @@ class MorePage extends StatelessWidget {
           _ManagementTile(
             icon: Icons.inventory_2_outlined,
             title: 'Products',
-            subtitle: 'Product list and details',
+            subtitle: 'Product catalog and stock levels',
             onTap: () => context.pushNamed(AppRouteName.productManagement),
           ),
           const SizedBox(height: 10),

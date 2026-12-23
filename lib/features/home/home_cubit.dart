@@ -11,10 +11,10 @@ class HomeCubit extends Cubit<HomeState> {
     ApiService? apiService,
   }) : _apiService = apiService,
        _authenticationRepository = authenticationRepository,
-       super(const HomeState());
+      super(const HomeState());
 
-  final AuthenticationRepository _authenticationRepository;
   final ApiService? _apiService;
+  final AuthenticationRepository _authenticationRepository;
 
   Future<void> loadDashboard() async {
     emit(state.copyWith(status: HomeStatus.loading, clearError: true));
@@ -31,46 +31,50 @@ class HomeCubit extends Cubit<HomeState> {
     }
 
     final now = DateTime.now();
-    final today = _dateOnly(now);
     final weekStart = _dateOnly(now.subtract(const Duration(days: 6)));
     final bestSellerStart = _dateOnly(now.subtract(const Duration(days: 29)));
+    final previousWeekStart = _dateOnly(now.subtract(const Duration(days: 13)));
+    final previousWeekEnd = _dateOnly(now.subtract(const Duration(days: 7)));
     final activeBranchId = _authenticationRepository.activeBranchId;
-
     try {
       final responses = await Future.wait([
-        api.getDashboardOverview(
-          from: today,
-          to: today,
-          branchId: activeBranchId,
-        ),
-        api.getDashboardRevenueTrend(
+        api.getDailySalesSummary(
           from: weekStart,
-          to: today,
-          granularity: 'DAY',
+          to: _dateOnly(now),
           branchId: activeBranchId,
         ),
         api.getDashboardTopProducts(
           from: bestSellerStart,
-          to: today,
+          to: _dateOnly(now),
           limit: 5,
           sortBy: 'UNITS',
           branchId: activeBranchId,
         ),
+        api.getStockSummary(branchId: activeBranchId),
         api.getCustomerKpis(),
+        api.getDailySalesSummary(
+          from: previousWeekStart,
+          to: previousWeekEnd,
+          branchId: activeBranchId,
+        ),
       ]);
 
-      final overview = apiMap(responses[0]['data'] ?? responses[0]);
-      final metrics = apiMap(overview['metrics']);
-      final inventory = apiMap(overview['inventory']);
-      final revenue = apiMap(metrics['netSalesRevenue']);
-      final orders = apiMap(metrics['orderCount']);
-      final trendRows = apiItems(responses[1]);
-      final productRows = apiItems(responses[2]);
+      final salesSummary = apiMap(responses[0]['data'] ?? responses[0]);
+      final trendRows = apiItems(salesSummary);
+      final productRows = apiItems(responses[1]);
+      final stockSummary = apiMap(responses[2]['data'] ?? responses[2]);
       final customerSummary = apiMap(responses[3]['data'] ?? responses[3]);
-      var lowStockCount = apiNumber(inventory, [
-        'lowStockSkuCount',
-        'lowStockCount',
-      ]).toInt();
+      final currentRevenue = apiNumber(
+        apiMap(salesSummary['totals']),
+        ['revenue'],
+      );
+      final previousRevenue = apiNumber(
+        apiMap(apiMap(responses[4]['data'] ?? responses[4])['totals']),
+        ['revenue'],
+      );
+      var lowStockCount =
+          apiNumber(stockSummary, ['belowMinCount']).toInt() +
+          apiNumber(stockSummary, ['outOfStockCount']).toInt();
       try {
         final firstStockPage = await api.getStockLevels(
           page: 1,
@@ -103,20 +107,21 @@ class HomeCubit extends Cubit<HomeState> {
       emit(
         state.copyWith(
           status: HomeStatus.success,
-          branchName: normalizeApiText(
-            _authenticationRepository.activeBranchName.isEmpty
-                ? 'All branches'
-                : _authenticationRepository.activeBranchName,
-          ),
-          todayRevenue: apiNumber(revenue, ['current']).toInt(),
-          revenueGrowth: apiNumber(revenue, ['growthPct']).toDouble(),
-          orderCount: apiNumber(orders, ['current']).toInt(),
+          branchName: _authenticationRepository.activeBranchName,
+          periodRevenue: currentRevenue.toInt(),
+          revenueGrowth: previousRevenue <= 0
+              ? 0
+              : ((currentRevenue - previousRevenue) / previousRevenue) * 100,
+          orderCount: apiNumber(
+            apiMap(salesSummary['totals']),
+            ['orderCount'],
+          ).toInt(),
           customerCount: apiNumber(customerSummary, ['total']).toInt(),
           weeklyRevenue: trendRows
               .map(
                 (row) => apiNumber(row, [
-                  'netSalesRevenue',
                   'revenue',
+                  'netSalesRevenue',
                   'gmv',
                 ]).toDouble(),
               )

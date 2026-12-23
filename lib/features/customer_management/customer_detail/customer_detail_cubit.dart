@@ -20,17 +20,28 @@ class CustomerDetailCubit extends Cubit<CustomerDetailState> {
     try {
       final responses = await Future.wait([
         _apiService!.getCustomerSummary(state.customer.id),
-        _apiService!.getCustomerOrders(state.customer.id),
+        _apiService!.getOrders(
+          customerId: state.customer.id,
+          page: 1,
+          limit: 25,
+        ),
       ]);
       final summary = apiMap(responses[0]['data'] ?? responses[0]);
-      final rawCustomer = apiMap(summary['customer'] ?? summary);
+      final rawCustomer = apiMap(
+        summary['profile'] ?? summary['customer'] ?? summary,
+      );
       final purchase = apiMap(summary['purchaseSummary']);
       final loyalty = apiMap(summary['loyalty'] ?? rawCustomer['loyalty']);
-      final group = apiMap(rawCustomer['customerGroup']);
+      final group = apiMap(
+        rawCustomer['group'] ?? rawCustomer['customerGroup'],
+      );
       final tierText = apiString(rawCustomer, [
         'membershipTierName',
-        'tier',
-      ], apiString(group, ['name'])).toLowerCase();
+        'tierName',
+      ], apiString(apiMap(rawCustomer['membershipTier']), [
+        'name',
+        'code',
+      ], apiString(loyalty, ['tierName'], apiString(group, ['name'])))).toLowerCase();
       final tier = tierText.contains('vip')
           ? CustomerTier.vip
           : tierText.contains('member')
@@ -53,6 +64,7 @@ class CustomerDetailCubit extends Cubit<CustomerDetailState> {
         ], state.customer.orderCount).toInt(),
         points: apiNumber(loyalty, [
           'availablePoints',
+          'pointsBalance',
           'postedPointsBalance',
         ], state.customer.points).toInt(),
       );

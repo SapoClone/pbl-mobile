@@ -195,7 +195,7 @@ class _StatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     const options = [
       (OrderFilter.all, 'All'),
-      (OrderFilter.newOrder, 'New'),
+      (OrderFilter.newOrder, 'Pending'),
       (OrderFilter.processing, 'Processing'),
       (OrderFilter.completed, 'Completed'),
       (OrderFilter.cancelled, 'Cancelled'),

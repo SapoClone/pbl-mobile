@@ -4,12 +4,11 @@ import 'package:flutter_template/features/product_management/product_management_
 
 void main() {
   group('ProductManagementCubit', () {
-    test('loads, searches, filters and removes products', () async {
+    test('searches, filters and removes products', () {
       final cubit = ProductManagementCubit();
       addTearDown(cubit.close);
 
-      await cubit.loadProducts();
-      expect(cubit.state.products, hasLength(5));
+      _seedProducts(cubit);
 
       cubit.searchChanged('jeans');
       expect(cubit.state.visibleProducts.single.id, 'P002');
@@ -23,25 +22,22 @@ void main() {
       expect(cubit.state.outOfStockCount, 0);
     });
 
-    test(
-      'filters products by sales channel and keeps all-channel view',
-      () async {
-        final cubit = ProductManagementCubit();
-        addTearDown(cubit.close);
+    test('filters products by inventory status', () {
+      final cubit = ProductManagementCubit();
+      addTearDown(cubit.close);
 
-        await cubit.loadProducts();
-        expect(cubit.state.visibleProducts, hasLength(5));
+      _seedProducts(cubit);
+      expect(cubit.state.visibleProducts, hasLength(5));
 
-        cubit.channelChanged(ProductChannelFilter.tiktokShop);
-        expect(
-          cubit.state.visibleProducts.map((product) => product.id),
-          unorderedEquals(['P001', 'P003']),
-        );
+      cubit.filterChanged(ProductFilter.lowStock);
+      expect(
+        cubit.state.visibleProducts.map((product) => product.id),
+        unorderedEquals(['P001', 'P004']),
+      );
 
-        cubit.channelChanged(ProductChannelFilter.all);
-        expect(cubit.state.visibleProducts, hasLength(5));
-      },
-    );
+      cubit.filterChanged(ProductFilter.all);
+      expect(cubit.state.visibleProducts, hasLength(5));
+    });
 
     test('adds and updates a product by id', () {
       final cubit = ProductManagementCubit();
@@ -63,4 +59,52 @@ void main() {
       expect(cubit.state.products.single.stock, 9);
     });
   });
+}
+
+void _seedProducts(ProductManagementCubit cubit) {
+  const products = [
+    ProductItem(
+      id: 'P001',
+      name: 'T-shirt',
+      sku: 'TS-001',
+      category: 'T-shirts',
+      price: 100000,
+      stock: 4,
+    ),
+    ProductItem(
+      id: 'P002',
+      name: 'Jeans',
+      sku: 'JN-002',
+      category: 'Pants',
+      price: 200000,
+      stock: 20,
+    ),
+    ProductItem(
+      id: 'P003',
+      name: 'Hat',
+      sku: 'HT-003',
+      category: 'Accessories',
+      price: 50000,
+      stock: 0,
+    ),
+    ProductItem(
+      id: 'P004',
+      name: 'Shoes',
+      sku: 'SH-004',
+      category: 'Shoes',
+      price: 300000,
+      stock: 10,
+    ),
+    ProductItem(
+      id: 'P005',
+      name: 'Jacket',
+      sku: 'JK-005',
+      category: 'Outerwear',
+      price: 400000,
+      stock: 30,
+    ),
+  ];
+  for (final product in products) {
+    cubit.saveProduct(product);
+  }
 }

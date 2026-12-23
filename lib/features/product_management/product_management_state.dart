@@ -6,8 +6,6 @@ enum ProductFilter { all, active, lowStock, outOfStock }
 
 enum ProductSalesChannel { pos, shopee, lazada, website, tiktokShop }
 
-enum ProductChannelFilter { all, pos, shopee, lazada, website, tiktokShop }
-
 class ProductInventoryLot extends Equatable {
   const ProductInventoryLot({
     required this.id,
@@ -218,7 +216,6 @@ class ProductManagementState extends Equatable {
     this.status = ProductManagementStatus.initial,
     this.products = const [],
     this.selectedFilter = ProductFilter.all,
-    this.selectedChannel = ProductChannelFilter.all,
     this.searchQuery = '',
     this.errorMessage,
   });
@@ -226,7 +223,6 @@ class ProductManagementState extends Equatable {
   final ProductManagementStatus status;
   final List<ProductItem> products;
   final ProductFilter selectedFilter;
-  final ProductChannelFilter selectedChannel;
   final String searchQuery;
   final String? errorMessage;
 
@@ -252,25 +248,7 @@ class ProductManagementState extends Equatable {
               product.sku.toLowerCase().contains(query) ||
               product.barcode.toLowerCase().contains(query) ||
               product.category.toLowerCase().contains(query);
-          final matchesChannel = switch (selectedChannel) {
-            ProductChannelFilter.all => true,
-            ProductChannelFilter.pos => product.salesChannels.contains(
-              ProductSalesChannel.pos,
-            ),
-            ProductChannelFilter.shopee => product.salesChannels.contains(
-              ProductSalesChannel.shopee,
-            ),
-            ProductChannelFilter.lazada => product.salesChannels.contains(
-              ProductSalesChannel.lazada,
-            ),
-            ProductChannelFilter.website => product.salesChannels.contains(
-              ProductSalesChannel.website,
-            ),
-            ProductChannelFilter.tiktokShop => product.salesChannels.contains(
-              ProductSalesChannel.tiktokShop,
-            ),
-          };
-          return matchesFilter && matchesSearch && matchesChannel;
+          return matchesFilter && matchesSearch;
         })
         .toList(growable: false);
   }
@@ -279,7 +257,6 @@ class ProductManagementState extends Equatable {
     ProductManagementStatus? status,
     List<ProductItem>? products,
     ProductFilter? selectedFilter,
-    ProductChannelFilter? selectedChannel,
     String? searchQuery,
     String? errorMessage,
     bool clearError = false,
@@ -288,7 +265,6 @@ class ProductManagementState extends Equatable {
       status: status ?? this.status,
       products: products ?? this.products,
       selectedFilter: selectedFilter ?? this.selectedFilter,
-      selectedChannel: selectedChannel ?? this.selectedChannel,
       searchQuery: searchQuery ?? this.searchQuery,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
@@ -299,7 +275,6 @@ class ProductManagementState extends Equatable {
     status,
     products,
     selectedFilter,
-    selectedChannel,
     searchQuery,
     errorMessage,
   ];

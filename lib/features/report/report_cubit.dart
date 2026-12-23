@@ -6,13 +6,11 @@ import '../../core/api/api_service.dart';
 import 'report_state.dart';
 
 class ReportCubit extends Cubit<ReportState> {
-  ReportCubit({String? branchId, ApiService? apiService})
-    : _branchId = branchId,
-      _apiService = apiService,
+  ReportCubit({ApiService? apiService})
+    : _apiService = apiService,
       super(const ReportState());
 
   final ApiService? _apiService;
-  final String? _branchId;
 
   Future<void> load({
     ReportPeriod? period,
@@ -49,17 +47,16 @@ class ReportCubit extends Cubit<ReportState> {
     final to = DateFormat('yyyy-MM-dd').format(range.$2);
     try {
       final chartResponse = selected == ReportPeriod.today
-          ? apiService.getHourlySalesSummary(date: from, branchId: _branchId)
+          ? apiService.getHourlySalesSummary(date: from)
           : apiService.getDashboardRevenueTrend(
               from: from,
               to: to,
               granularity: 'DAY',
-              branchId: _branchId,
             );
       final responses = await Future.wait([
-        apiService.getSalesReport(from: from, to: to, branchId: _branchId),
-        apiService.getSalesByProduct(from: from, to: to, branchId: _branchId),
-        apiService.getSalesByChannel(from: from, to: to, branchId: _branchId),
+        apiService.getSalesReport(from: from, to: to),
+        apiService.getSalesByProduct(from: from, to: to),
+        apiService.getSalesByChannel(from: from, to: to),
         apiService.getSalesByBranch(from: from, to: to),
         chartResponse,
       ]);

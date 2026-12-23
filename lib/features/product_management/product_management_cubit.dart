@@ -255,10 +255,6 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
     emit(state.copyWith(selectedFilter: filter));
   }
 
-  void channelChanged(ProductChannelFilter channel) {
-    emit(state.copyWith(selectedChannel: channel));
-  }
-
   void saveProduct(ProductItem product) {
     final products = [...state.products];
     final index = products.indexWhere((item) => item.id == product.id);
