@@ -93,7 +93,7 @@ class _SignUpView extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               SizedBox(height: topSpacing),
-                              _SapoCloneLogo(size: logoSize),
+                              _OmniRetailLogo(size: logoSize),
                               SizedBox(height: sectionSpacing),
                               const Text(
                                 'Sign up',
@@ -106,7 +106,7 @@ class _SignUpView extends StatelessWidget {
                               ),
                               const SizedBox(height: 8),
                               const Text(
-                                'Create your SapoClone account',
+                                'Create your OmniRetail account',
                                 style: TextStyle(
                                   fontFamily: _fontFamily,
                                   color: _textSecondary,
@@ -325,8 +325,8 @@ class _SignUpView extends StatelessWidget {
   }
 }
 
-class _SapoCloneLogo extends StatelessWidget {
-  const _SapoCloneLogo({required this.size});
+class _OmniRetailLogo extends StatelessWidget {
+  const _OmniRetailLogo({required this.size});
 
   final double size;
 
@@ -368,7 +368,7 @@ class _SapoCloneLogo extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         const Text(
-          'SapoClone',
+          'OmniRetail',
           style: TextStyle(
             fontFamily: _fontFamily,
             color: _brandBlue,

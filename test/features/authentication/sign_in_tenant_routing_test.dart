@@ -86,6 +86,9 @@ class _AuthenticationRepositoryFake implements AuthenticationRepository {
   bool get canManageMultipleBranches => false;
 
   @override
+  bool hasPermission(String permission) => true;
+
+  @override
   LocalAccount? get currentAccount => null;
 
   @override

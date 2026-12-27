@@ -111,11 +111,14 @@ class SignInCubit extends Cubit<SignInState> {
             needsTenantSetup: value.tenantId == null && value.tenants.isEmpty,
           ),
         );
-      case Failed():
+      case Failed(:final exception):
         emit(
           state.copyWith(
             status: SignInStatus.failure,
-            errorMessage: 'Incorrect email or password.',
+            errorMessage:
+                exception.actualException is UnsupportedMobileRoleException
+                ? UnsupportedMobileRoleException.message
+                : 'Incorrect email or password.',
           ),
         );
     }

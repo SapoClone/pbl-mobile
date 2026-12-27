@@ -140,7 +140,7 @@ class _SignInViewState extends State<_SignInView> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 SizedBox(height: topSpacing),
-                                _SapoCloneLogo(size: logoSize),
+                                _OmniRetailLogo(size: logoSize),
                                 SizedBox(height: sectionSpacing),
                                 const Text(
                                   'Sign in',
@@ -291,8 +291,8 @@ class _SignInViewState extends State<_SignInView> {
   }
 }
 
-class _SapoCloneLogo extends StatelessWidget {
-  const _SapoCloneLogo({required this.size});
+class _OmniRetailLogo extends StatelessWidget {
+  const _OmniRetailLogo({required this.size});
 
   final double size;
 
@@ -334,7 +334,7 @@ class _SapoCloneLogo extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         const Text(
-          'SapoClone',
+          'OmniRetail',
           style: TextStyle(
             fontFamily: _fontFamily,
             color: _brandBlue,

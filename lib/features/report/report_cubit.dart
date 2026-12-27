@@ -122,10 +122,36 @@ class ReportCubit extends Cubit<ReportState> {
       final compareRows = hourly
           ? apiItems({'data': compare['points']}).take(chartRows.length)
           : const <Map<String, dynamic>>[];
-      final chartRevenue = _sumMetric(chartRows, ['revenue']);
-      final chartOrders = _sumMetric(chartRows, ['orderCount']);
+      final chartRevenue = _sumMetric(chartRows, [
+        'netSalesRevenue',
+        'revenue',
+        'netRevenue',
+        'grossSalesRevenue',
+        'gmv',
+        'value',
+      ]);
+      final chartOrders = _sumMetric(chartRows, [
+        'orderCount',
+        'orders',
+        'totalOrders',
+      ]);
       final compareRevenue = _sumMetric(compareRows, ['revenue']);
       final compareOrders = _sumMetric(compareRows, ['orderCount']);
+      final metricRevenue = apiNumber(netSalesMetric, ['current']);
+      final summaryRevenue = metricRevenue != 0
+          ? metricRevenue
+          : apiNumber(summary, [
+              'totalNetSalesRevenue',
+              'netSalesRevenue',
+              'revenue',
+              'netRevenue',
+              'totalRevenue',
+              'grossSalesRevenue',
+            ]);
+      final metricOrders = apiNumber(orderCountMetric, ['current']);
+      final summaryOrders = metricOrders != 0
+          ? metricOrders
+          : apiNumber(summary, ['orderCount', 'totalOrders']);
       final salesValues = chartRows
           .map(
             (row) => apiNumber(row, [
@@ -141,20 +167,9 @@ class ReportCubit extends Cubit<ReportState> {
       emit(
         state.copyWith(
           status: ReportStatus.success,
-          revenue: hourly
+          revenue: (hourly || summaryRevenue == 0)
               ? chartRevenue.toInt()
-              : apiNumber(
-                  netSalesMetric,
-                  ['current'],
-                  apiNumber(summary, [
-                    'totalNetSalesRevenue',
-                    'netSalesRevenue',
-                    'revenue',
-                    'netRevenue',
-                    'totalRevenue',
-                    'grossSalesRevenue',
-                  ]),
-                ).toInt(),
+              : summaryRevenue.toInt(),
           revenueGrowth: hourly
               ? _growthPercent(chartRevenue, compareRevenue)
               : apiNumber(
@@ -162,11 +177,9 @@ class ReportCubit extends Cubit<ReportState> {
                   ['growthPct'],
                   apiNumber(summary, ['revenueGrowth', 'revenueChangePct']),
                 ).toDouble(),
-          orderCount: hourly
+          orderCount: (hourly || summaryOrders == 0)
               ? chartOrders.toInt()
-              : apiNumber(orderCountMetric, [
-                  'current',
-                ], apiNumber(summary, ['orderCount', 'totalOrders'])).toInt(),
+              : summaryOrders.toInt(),
           orderGrowth: hourly
               ? _growthPercent(chartOrders, compareOrders)
               : apiNumber(

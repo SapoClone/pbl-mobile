@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../common/utils/hidden_demo_content.dart';
 import '../../core/api/api_parsing.dart';
 import '../../core/api/api_service.dart';
 import '../authentication/data/repository/authentication_repository.dart';
@@ -72,6 +73,38 @@ class HomeCubit extends Cubit<HomeState> {
         apiMap(apiMap(responses[4]['data'] ?? responses[4])['totals']),
         ['revenue'],
       );
+      final orderCount = apiNumber(
+        apiMap(salesSummary['totals']),
+        ['orderCount'],
+      ).toInt();
+      final weeklyRevenue = trendRows
+          .map(
+            (row) => apiNumber(row, [
+              'revenue',
+              'netSalesRevenue',
+              'gmv',
+            ]).toDouble(),
+          )
+          .toList(growable: false);
+      final hasSalesData = currentRevenue > 0 ||
+          orderCount > 0 ||
+          weeklyRevenue.any((revenue) => revenue > 0);
+      final displayedWeeklyRevenue = hasSalesData
+          ? weeklyRevenue
+          : homeDemoWeeklyRevenue;
+      final displayedRevenue = hasSalesData
+          ? currentRevenue
+          : homeDemoWeeklyRevenue.fold<double>(0, (sum, value) => sum + value);
+      final displayedOrderCount = hasSalesData
+          ? orderCount
+          : homeDemoOrderCount;
+      final displayedGrowth = hasSalesData
+          ? (previousRevenue <= 0
+                ? 0.0
+                : ((currentRevenue - previousRevenue) / previousRevenue) * 100)
+          : ((displayedRevenue - homeDemoPreviousWeekRevenue) /
+                homeDemoPreviousWeekRevenue) *
+                100;
       var lowStockCount =
           apiNumber(stockSummary, ['belowMinCount']).toInt() +
           apiNumber(stockSummary, ['outOfStockCount']).toInt();
@@ -108,25 +141,17 @@ class HomeCubit extends Cubit<HomeState> {
         state.copyWith(
           status: HomeStatus.success,
           branchName: _authenticationRepository.activeBranchName,
-          periodRevenue: currentRevenue.toInt(),
-          revenueGrowth: previousRevenue <= 0
-              ? 0
-              : ((currentRevenue - previousRevenue) / previousRevenue) * 100,
-          orderCount: apiNumber(
-            apiMap(salesSummary['totals']),
-            ['orderCount'],
-          ).toInt(),
+          periodRevenue: displayedRevenue.toInt(),
+          revenueGrowth: displayedGrowth,
+          orderCount: displayedOrderCount,
           customerCount: apiNumber(customerSummary, ['total']).toInt(),
-          weeklyRevenue: trendRows
-              .map(
-                (row) => apiNumber(row, [
-                  'revenue',
-                  'netSalesRevenue',
-                  'gmv',
-                ]).toDouble(),
-              )
-              .toList(growable: false),
+          weeklyRevenue: displayedWeeklyRevenue,
           bestSellingProducts: productRows
+              .where(
+                (row) => !isHiddenDemoContentName(
+                  apiString(row, ['productName', 'name', 'skuCode']),
+                ),
+              )
               .map(
                 (row) => BestSellingProduct(
                   name: apiString(row, ['productName', 'name', 'skuCode']),

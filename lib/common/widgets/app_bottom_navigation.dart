@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../resources/app_colors.dart';
 import '../resources/app_theme.dart';
+import '../../core/di/di.dart';
+import '../../features/authentication/data/repository/authentication_repository.dart';
 
 /// Compact floating navigation shared by the five primary workspaces.
 class AppBottomNavigation extends StatelessWidget {
@@ -15,36 +17,55 @@ class AppBottomNavigation extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   static const _items =
-      <({IconData icon, IconData selectedIcon, String label})>[
+      <
+        ({
+          IconData icon,
+          IconData selectedIcon,
+          String label,
+          String? permission,
+        })
+      >[
         (
           icon: Icons.home_outlined,
           selectedIcon: Icons.home_rounded,
           label: 'Home',
+          permission: 'dashboard.view',
         ),
         (
           icon: Icons.receipt_long_outlined,
           selectedIcon: Icons.receipt_long_rounded,
           label: 'Orders',
+          permission: 'orders.view',
         ),
         (
           icon: Icons.qr_code_scanner_rounded,
           selectedIcon: Icons.qr_code_scanner_rounded,
           label: 'Scan',
+          permission: 'products.view',
         ),
         (
           icon: Icons.bar_chart_outlined,
           selectedIcon: Icons.bar_chart_rounded,
           label: 'Reports',
+          permission: 'reports.view',
         ),
         (
           icon: Icons.grid_view_outlined,
           selectedIcon: Icons.grid_view_rounded,
           label: 'More',
+          permission: null,
         ),
       ];
 
   @override
   Widget build(BuildContext context) {
+    final auth = getIt<AuthenticationRepository>();
+    final visibleItems = [
+      for (var i = 0; i < _items.length; i++)
+        if (_items[i].permission == null ||
+            auth.hasPermission(_items[i].permission!))
+          (index: i, item: _items[i]),
+    ];
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
@@ -57,8 +78,9 @@ class AppBottomNavigation extends StatelessWidget {
         child: SizedBox(
           height: 64,
           child: Row(
-            children: List.generate(_items.length, (index) {
-              final item = _items[index];
+            children: List.generate(visibleItems.length, (position) {
+              final index = visibleItems[position].index;
+              final item = visibleItems[position].item;
               final selected = index == selectedIndex;
               return Expanded(
                 child: Semantics(

@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../common/utils/hidden_demo_content.dart';
+
 enum OrderManagementStatus { initial, loading, success, failure }
 
 enum OrderFilter { all, newOrder, processing, completed, cancelled }
@@ -78,6 +80,7 @@ class OrderManagementState extends Equatable {
     final normalizedQuery = searchQuery.trim().toLowerCase();
     return orders
         .where((order) {
+          if (isHiddenDemoContentName(order.code)) return false;
           final matchesFilter = switch (selectedFilter) {
             OrderFilter.all => true,
             OrderFilter.newOrder => order.status == OrderStatus.pending,

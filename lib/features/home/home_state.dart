@@ -1,5 +1,17 @@
 import 'package:equatable/equatable.dart';
 
+const homeDemoWeeklyRevenue = <double>[
+  420000,
+  680000,
+  570000,
+  930000,
+  820000,
+  1210000,
+  1130000,
+];
+const homeDemoPreviousWeekRevenue = 5120000.0;
+const homeDemoOrderCount = 18;
+
 enum HomeStatus { initial, loading, success, failure }
 
 class BestSellingProduct extends Equatable {
