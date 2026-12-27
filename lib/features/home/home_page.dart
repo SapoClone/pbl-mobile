@@ -115,16 +115,12 @@ class _HomeView extends StatelessWidget {
                 context.goNamed(AppRouteName.orderManagement);
                 return;
               }
-              if (index == 4) {
+              if (index == 3) {
                 context.goNamed(AppRouteName.more);
                 return;
               }
-              if (index == 3) {
-                context.goNamed(AppRouteName.reports);
-                return;
-              }
               if (index == 2) {
-                context.pushNamed(AppRouteName.productScan);
+                context.goNamed(AppRouteName.reports);
                 return;
               }
               context.read<HomeCubit>().navigationChanged(index);

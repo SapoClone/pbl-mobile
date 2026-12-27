@@ -33,7 +33,6 @@ import '../features/product_management/product_editor/product_editor_page.dart';
 import '../features/product_management/product_detail/product_detail_page.dart';
 import '../features/product_management/product_management_page.dart';
 import '../features/product_management/product_management_state.dart';
-import '../features/product_management/product_scan/product_scan_page.dart';
 import '../features/report/report_page.dart';
 import '../features/report/report_state.dart';
 import '../features/notification/notification_page.dart';
@@ -181,13 +180,6 @@ final goRouterProvider = Provider((ref) {
         pageBuilder: (context, state) => CupertinoPage(
           child: ProductDetailPage(product: state.extra! as ProductItem),
         ),
-      ),
-      GoRoute(
-        name: AppRouteName.productScan,
-        path: AppRoutePath.productScan,
-        redirect: (context, state) => _requirePermission('products.view'),
-        pageBuilder: (context, state) =>
-            const CupertinoPage(child: ProductScanPage()),
       ),
       GoRoute(
         name: AppRouteName.inventoryManagement,

@@ -5,7 +5,7 @@ import '../resources/app_theme.dart';
 import '../../core/di/di.dart';
 import '../../features/authentication/data/repository/authentication_repository.dart';
 
-/// Compact floating navigation shared by the five primary workspaces.
+/// Compact floating navigation shared by the primary workspaces.
 class AppBottomNavigation extends StatelessWidget {
   const AppBottomNavigation({
     required this.selectedIndex,
@@ -36,12 +36,6 @@ class AppBottomNavigation extends StatelessWidget {
           selectedIcon: Icons.receipt_long_rounded,
           label: 'Orders',
           permission: 'orders.view',
-        ),
-        (
-          icon: Icons.qr_code_scanner_rounded,
-          selectedIcon: Icons.qr_code_scanner_rounded,
-          label: 'Scan',
-          permission: 'products.view',
         ),
         (
           icon: Icons.bar_chart_outlined,

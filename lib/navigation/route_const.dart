@@ -15,7 +15,6 @@ abstract class AppRouteName {
   static const productManagement = 'product-management';
   static const productEditor = 'product-editor';
   static const productDetail = 'product-detail';
-  static const productScan = 'product-scan';
   static const inventoryManagement = 'inventory-management';
   static const inventoryList = 'inventory-list';
   static const inventoryDetail = 'inventory-detail';
@@ -49,7 +48,6 @@ abstract class AppRoutePath {
   static const productManagement = '/products';
   static const productEditor = '/products/editor';
   static const productDetail = '/products/detail';
-  static const productScan = '/products/scan';
   static const inventoryManagement = '/inventory';
   static const inventoryList = '/inventory/list';
   static const inventoryDetail = '/inventory/detail';

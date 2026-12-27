@@ -143,12 +143,11 @@ class MorePage extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: AppBottomNavigation(
-        selectedIndex: 4,
+        selectedIndex: 3,
         onSelected: (index) {
           if (index == 0) context.goNamed(AppRouteName.home);
           if (index == 1) context.goNamed(AppRouteName.orderManagement);
-          if (index == 2) context.pushNamed(AppRouteName.productScan);
-          if (index == 3) context.goNamed(AppRouteName.reports);
+          if (index == 2) context.goNamed(AppRouteName.reports);
         },
       ),
     );

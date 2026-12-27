@@ -73,10 +73,6 @@ class _ProductDetailView extends StatelessWidget {
                 },
                 icon: const Icon(Icons.edit_outlined, color: _blue),
               ),
-              IconButton(
-                onPressed: () => context.pushNamed(AppRouteName.productScan),
-                icon: const Icon(Icons.qr_code_scanner_rounded, color: _blue),
-              ),
             ],
           ),
           body: ListView(

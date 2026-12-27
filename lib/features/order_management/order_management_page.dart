@@ -76,12 +76,10 @@ class _OrderManagementView extends StatelessWidget {
             onSelected: (index) {
               if (index == 0) {
                 context.goNamed(AppRouteName.home);
-              } else if (index == 3) {
-                context.goNamed(AppRouteName.reports);
-              } else if (index == 4) {
-                context.goNamed(AppRouteName.more);
               } else if (index == 2) {
-                context.pushNamed(AppRouteName.productScan);
+                context.goNamed(AppRouteName.reports);
+              } else if (index == 3) {
+                context.goNamed(AppRouteName.more);
               }
             },
           ),

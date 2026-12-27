@@ -172,8 +172,7 @@ class _ReportView extends StatelessWidget {
             onSelected: (index) {
               if (index == 0) context.goNamed(AppRouteName.home);
               if (index == 1) context.goNamed(AppRouteName.orderManagement);
-              if (index == 2) context.pushNamed(AppRouteName.productScan);
-              if (index == 4) context.goNamed(AppRouteName.more);
+              if (index == 3) context.goNamed(AppRouteName.more);
             },
           ),
         );
@@ -699,7 +698,7 @@ class _ReportNavigationBar extends StatelessWidget {
   final ValueChanged<int> onSelected;
   @override
   Widget build(BuildContext context) =>
-      AppBottomNavigation(selectedIndex: 3, onSelected: onSelected);
+      AppBottomNavigation(selectedIndex: 2, onSelected: onSelected);
 }
 
 class _InteractiveBarChart extends StatefulWidget {

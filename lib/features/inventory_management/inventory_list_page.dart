@@ -79,8 +79,9 @@ class _InventoryListView extends StatelessWidget {
             ),
             actions: [
               IconButton(
+                tooltip: 'Start stocktake',
                 onPressed: () => context.pushNamed(AppRouteName.stocktake),
-                icon: const Icon(Icons.qr_code_scanner_rounded, color: _blue),
+                icon: const Icon(Icons.fact_check_outlined, color: _blue),
               ),
             ],
           ),

@@ -93,20 +93,6 @@ class _ProductManagementView extends StatelessWidget {
                 },
                 icon: const Icon(Icons.add_circle_outline, color: _blue),
               ),
-              IconButton(
-                tooltip: 'Scan product code',
-                onPressed: () async {
-                  final barcode = await context.pushNamed<String>(
-                    AppRouteName.productScan,
-                  );
-                  if (barcode != null && context.mounted) {
-                    context.read<ProductManagementCubit>().searchChanged(
-                      barcode,
-                    );
-                  }
-                },
-                icon: const Icon(Icons.qr_code_scanner_rounded, color: _blue),
-              ),
               const SizedBox(width: 4),
             ],
           ),
