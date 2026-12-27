@@ -258,6 +258,8 @@ class _MetricCard extends StatelessWidget {
         children: [
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontFamily: _fontFamily,
               color: _textSecondary,
@@ -265,13 +267,22 @@ class _MetricCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 5),
-          Text(
-            value,
-            style: TextStyle(
-              fontFamily: _fontFamily,
-              color: color,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontFamily: _fontFamily,
+                  color: color,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ],

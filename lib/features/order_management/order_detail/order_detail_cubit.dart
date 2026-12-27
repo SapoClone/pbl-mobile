@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../common/utils/hidden_demo_content.dart';
 import '../../../core/api/api_parsing.dart';
 import '../../../core/api/api_service.dart';
 import '../order_management_state.dart';
@@ -56,6 +57,11 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     ], 'unfulfilled').toLowerCase();
     final channel = apiMap(raw['channel']);
     final items = apiItems({'data': raw['items']})
+        .where(
+          (item) => !isHiddenDemoContentName(
+            apiString(item, ['productName', 'name', 'skuName']),
+          ),
+        )
         .map((item) {
           return OrderProductLine(
             name: apiString(item, [

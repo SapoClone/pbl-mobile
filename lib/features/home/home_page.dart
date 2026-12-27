@@ -447,9 +447,8 @@ class _HeroSparklinePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final points = values.isEmpty
-        ? const [2.0, 3.5, 3.0, 5.0, 4.5, 6.5, 6.0]
-        : values;
+    if (values.length < 2) return;
+    final points = values;
     final minValue = points.reduce(math.min);
     final maxValue = points.reduce(math.max);
     final range = math.max(1.0, maxValue - minValue);
@@ -693,7 +692,9 @@ class _WeeklyRevenueCard extends StatelessWidget {
           SizedBox(
             height: 132,
             child: CustomPaint(
-              painter: _RevenueChartPainter(values),
+              painter: _RevenueChartPainter(
+                values,
+              ),
               size: Size.infinite,
             ),
           ),

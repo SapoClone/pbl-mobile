@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../common/utils/hidden_demo_content.dart';
 import '../../core/api/api_parsing.dart';
 import '../../core/api/api_service.dart';
 import 'order_management_state.dart';
@@ -73,6 +74,24 @@ class OrderManagementCubit extends Cubit<OrderManagementState> {
           () => _apiService.getBranches(),
         );
         final orders = orderRows
+            .where((raw) {
+              final orderName = apiString(raw, [
+                'name',
+                'orderName',
+                'code',
+                'id',
+              ]);
+              if (isHiddenDemoContentName(orderName)) return false;
+              final items = apiItems({
+                'data': raw['items'] ?? raw['lines'],
+              });
+              return !items.any(
+                (item) =>
+                    isHiddenDemoContentName(
+                      apiString(item, ['productName', 'name', 'skuName']),
+                    ),
+              );
+            })
             .map((raw) {
               return OrderSummary(
                 code: apiString(raw, ['code', 'id']),
@@ -86,6 +105,11 @@ class OrderManagementCubit extends Cubit<OrderManagementState> {
             })
             .toList(growable: false);
         final products = apiItems(topProductsResponse)
+            .where(
+              (raw) => !isHiddenDemoContentName(
+                apiString(raw, ['name', 'productName', 'skuName']),
+              ),
+            )
             .map((raw) {
               return TopSellingProduct(
                 name: apiString(raw, ['name', 'productName', 'skuName']),

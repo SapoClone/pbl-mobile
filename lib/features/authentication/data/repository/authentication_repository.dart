@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
@@ -17,6 +18,16 @@ const _useLocalAuthentication = false;
 
 enum LocalUserRole { storeOwner, branchManager }
 
+class UnsupportedMobileRoleException implements Exception {
+  const UnsupportedMobileRoleException();
+
+  static const message =
+      'This app is for store owners and branch managers. Please use the web app with your account.';
+
+  @override
+  String toString() => message;
+}
+
 class LocalAccount {
   const LocalAccount({
     required this.email,
@@ -31,8 +42,8 @@ class LocalAccount {
   final String branch;
 
   String get roleLabel => switch (role) {
-    LocalUserRole.storeOwner => 'Store owner',
-    LocalUserRole.branchManager => 'Branch manager',
+    LocalUserRole.storeOwner => 'Chủ cửa hàng',
+    LocalUserRole.branchManager => 'Quản lý chi nhánh',
   };
 
   LocalAccount copyWith({String? branch}) => LocalAccount(
@@ -65,6 +76,7 @@ extension ActiveBranchScope on AuthenticationRepository {
 
 abstract class AuthenticationRepository {
   LocalAccount? get currentAccount;
+  bool hasPermission(String permission);
   bool get canManageMultipleBranches;
   String get activeBranch;
   String get storeName;
@@ -89,6 +101,8 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
   final ApiService _apiService;
   final StorageRepository _storageRepository;
   LocalAccount? _currentAccount;
+  Set<String> _permissions = const {};
+  Set<String> _allowedBranchIds = const {};
   String _storeName = '';
   List<BranchInfo> _branches = const [];
   int _branchSelectionVersion = 0;
@@ -97,7 +111,12 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
   LocalAccount? get currentAccount => _currentAccount;
 
   @override
-  bool get canManageMultipleBranches => _branches.length > 1;
+  bool hasPermission(String permission) =>
+      _permissions.contains('*') || _permissions.contains(permission);
+
+  @override
+  bool get canManageMultipleBranches =>
+      _currentAccount?.role == LocalUserRole.storeOwner && _branches.length > 1;
 
   @override
   String get activeBranch =>
@@ -142,21 +161,46 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
 
     try {
       var response = await _apiService.signIn(body: body);
-      await _storeTokens(response);
 
       if (response.tenantId == null && response.tenants.isNotEmpty) {
-        response = await _apiService.switchTenant({
-          'tenantId': response.tenants.first['id'],
-        });
+        final permittedTenants = response.tenants
+            .where((tenant) => _isSupportedRole(tenant['role']?.toString()))
+            .toList(growable: false);
+        if (permittedTenants.isEmpty) {
+          throw const UnsupportedMobileRoleException();
+        }
+        // switchTenant is authenticated and needs the account token from the
+        // initial login response before it can issue the store-scoped token.
         await _storeTokens(response);
+        response = await _apiService.switchTenant({
+          'tenantId': permittedTenants.first['id'],
+        });
       }
+
+      // A selected store may belong to a staff-only role. The API is shared
+      // with web, so keep this product-specific restriction in the mobile app.
+      if (response.tenantId != null &&
+          !_hasSupportedRole(_decodeTokenClaims(response.accessToken))) {
+        throw const UnsupportedMobileRoleException();
+      }
+
+      await _storeTokens(response);
 
       await _hydrateProfile();
       return Result.success(response);
     } catch (e) {
       await _storageRepository.clearSession();
+      _clearProfile();
       return Result.failed(UseCaseException(e));
     }
+  }
+
+  void _clearProfile() {
+    _currentAccount = null;
+    _permissions = const {};
+    _allowedBranchIds = const {};
+    _storeName = '';
+    _branches = const [];
   }
 
   Future<void> _storeTokens(SignInResponse response) => Future.wait([
@@ -169,6 +213,19 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
     final selectedBranch = _currentAccount?.branch;
     final selectedBranchId = await _storageRepository.activeBranchId;
     final account = await _apiService.getAccount();
+    final claims = _decodeTokenClaims(await _storageRepository.accessToken);
+    final roleCodes = _stringClaimList(claims['roles']);
+    if (claims['tid'] != null && !_hasSupportedRole(claims)) {
+      throw const UnsupportedMobileRoleException();
+    }
+    final permissionCodes = _stringClaimList(claims['perms']);
+    final branchCodes = _stringClaimList(claims['branches']);
+    _allowedBranchIds = branchCodes.toSet();
+    _permissions = permissionCodes.isNotEmpty
+        ? permissionCodes.toSet()
+        : roleCodes.contains('owner')
+        ? const {'*'}
+        : const {};
     var tenant = <String, dynamic>{};
     var branchResponse = <String, dynamic>{};
     try {
@@ -183,7 +240,7 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
       }
     }
     final rawBranches = branchResponse['data'];
-    _branches = rawBranches is List
+    final loadedBranches = rawBranches is List
         ? rawBranches
               .whereType<Map<String, dynamic>>()
               .map(
@@ -194,27 +251,50 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
               )
               .where((item) => item.id.isNotEmpty && item.name.isNotEmpty)
               .toList(growable: false)
-        : const [];
+        : const <BranchInfo>[];
+    _branches =
+        roleCodes.contains('owner') ||
+            branchCodes.isEmpty ||
+            branchCodes.contains('*')
+        ? loadedBranches
+        : loadedBranches
+              .where((item) => _allowedBranchIds.contains(item.id))
+              .toList(growable: false);
     _storeName = normalizeApiText(tenant['name']?.toString() ?? '');
     final latestBranch = _currentAccount?.branch;
     final branchNameToPreserve = _branchSelectionVersion != selectionVersion
         ? latestBranch
         : selectedBranch;
-    final persistedBranch = _branches.where(
-      (item) =>
-          _branchSelectionVersion == selectionVersion &&
-          item.id == selectedBranchId,
+    final isOwner = roleCodes.contains('owner');
+    final persistedBranch = isOwner
+        ? _branches.where(
+            (item) =>
+                _branchSelectionVersion == selectionVersion &&
+                item.id == selectedBranchId,
+          )
+        : const <BranchInfo>[];
+    final currentBranch = isOwner
+        ? _branches.where((item) => item.name == branchNameToPreserve)
+        : const <BranchInfo>[];
+    final assignedBranches = _branches.where(
+      (item) => branchCodes.contains(item.id),
     );
-    final currentBranch = _branches.where(
-      (item) => item.name == branchNameToPreserve,
-    );
-    final selectedBranchInfo = persistedBranch.isNotEmpty
-        ? persistedBranch.first
-        : currentBranch.isNotEmpty
-        ? currentBranch.first
-        : _branches.isEmpty
-        ? null
-        : _branches.first;
+    final BranchInfo? selectedBranchInfo;
+    if (!isOwner) {
+      selectedBranchInfo = branchCodes.isNotEmpty && !branchCodes.contains('*')
+          ? assignedBranches.isEmpty
+                ? null
+                : assignedBranches.first
+          : _branches.isEmpty
+          ? null
+          : _branches.first;
+    } else if (persistedBranch.isNotEmpty) {
+      selectedBranchInfo = persistedBranch.first;
+    } else if (currentBranch.isNotEmpty) {
+      selectedBranchInfo = currentBranch.first;
+    } else {
+      selectedBranchInfo = _branches.isEmpty ? null : _branches.first;
+    }
     final branch = selectedBranchInfo?.name ?? '';
     if (selectedBranchInfo != null) {
       await _storageRepository.storeActiveBranchId(selectedBranchInfo.id);
@@ -222,14 +302,42 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
     _currentAccount = LocalAccount(
       email: account['email']?.toString() ?? '',
       name: normalizeApiText(account['name']?.toString() ?? ''),
-      role: LocalUserRole.storeOwner,
+      role: roleCodes.contains('owner')
+          ? LocalUserRole.storeOwner
+          : LocalUserRole.branchManager,
       branch: branch,
     );
   }
 
+  Map<String, dynamic> _decodeTokenClaims(String? token) {
+    if (token == null) return const {};
+    final parts = token.split('.');
+    if (parts.length < 2) return const {};
+    try {
+      final payload = utf8.decode(
+        base64Url.decode(base64Url.normalize(parts[1])),
+      );
+      final decoded = jsonDecode(payload);
+      return decoded is Map<String, dynamic> ? decoded : const {};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  List<String> _stringClaimList(Object? value) => value is List
+      ? value.whereType<String>().toList(growable: false)
+      : const [];
+
+  bool _hasSupportedRole(Map<String, dynamic> claims) =>
+      _stringClaimList(claims['roles']).any(_isSupportedRole);
+
+  bool _isSupportedRole(String? role) =>
+      role == 'owner' || role == 'branch_manager';
+
   void _setLocalProfile(String email) {
+    _permissions = const {'*'};
     if (email == 'test1@gmail.com') {
-      _storeName = 'SapoClone Store';
+      _storeName = 'OmniRetail Store';
       _branches = const [
         BranchInfo(id: 'local-hai-chau', name: 'Downtown'),
         BranchInfo(id: 'local-thanh-khe', name: 'Westside'),
@@ -241,10 +349,11 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
         role: LocalUserRole.storeOwner,
         branch: 'Downtown',
       );
+      _allowedBranchIds = _branches.map((branch) => branch.id).toSet();
       return;
     }
 
-    _storeName = 'SapoClone Store';
+    _storeName = 'OmniRetail Store';
     _branches = const [BranchInfo(id: 'local-hai-chau', name: 'Downtown')];
     _currentAccount = const LocalAccount(
       email: 'test2@gmail.com',
@@ -252,6 +361,7 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
       role: LocalUserRole.branchManager,
       branch: 'Downtown',
     );
+    _allowedBranchIds = const {'local-hai-chau'};
   }
 
   @override
@@ -315,6 +425,8 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
   Future<Result<void>> logout() async {
     if (_useLocalAuthentication) {
       _currentAccount = null;
+      _permissions = const {};
+      _allowedBranchIds = const {};
       _storeName = '';
       _branches = const [];
       await _storageRepository.clearSession();
@@ -328,6 +440,8 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
       return Result<void>.failed(UseCaseException(e));
     } finally {
       _currentAccount = null;
+      _permissions = const {};
+      _allowedBranchIds = const {};
       _storeName = '';
       _branches = const [];
       await _storageRepository.clearSession();
@@ -337,7 +451,9 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
   @override
   void changeActiveBranch(String branch) {
     final account = _currentAccount;
-    if (account == null || !_branches.any((item) => item.name == branch)) {
+    if (!canManageMultipleBranches ||
+        account == null ||
+        !_branches.any((item) => item.name == branch)) {
       return;
     }
     _currentAccount = account.copyWith(branch: branch);

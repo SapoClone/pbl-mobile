@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/api/api_parsing.dart';
 import '../../core/api/api_service.dart';
+import '../../common/utils/hidden_demo_content.dart';
 import 'product_management_state.dart';
 
 class ProductManagementCubit extends Cubit<ProductManagementState> {
@@ -157,6 +158,7 @@ class ProductManagementCubit extends Cubit<ProductManagementState> {
                 lotHistoryLoaded,
               ),
             )
+            .where((product) => !isHiddenDemoContentName(product.name))
             .toList(growable: false);
         emit(
           state.copyWith(

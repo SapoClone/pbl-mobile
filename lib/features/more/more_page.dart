@@ -23,6 +23,7 @@ class MorePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final canManageMultipleBranches =
         getIt<AuthenticationRepository>().canManageMultipleBranches;
+    final auth = getIt<AuthenticationRepository>();
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
@@ -68,42 +69,51 @@ class MorePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          _ManagementTile(
-            icon: Icons.inventory_2_outlined,
-            title: 'Products',
-            subtitle: 'Product catalog and stock levels',
-            onTap: () => context.pushNamed(AppRouteName.productManagement),
-          ),
-          const SizedBox(height: 10),
-          _ManagementTile(
-            icon: Icons.warehouse_outlined,
-            title: 'Inventory',
-            subtitle: canManageMultipleBranches
-                ? 'Overview and inventory by branch'
-                : 'Inventory at your managed branch',
-            onTap: () => context.pushNamed(AppRouteName.inventoryManagement),
-          ),
-          const SizedBox(height: 10),
-          _ManagementTile(
-            icon: Icons.fact_check_outlined,
-            title: 'Stocktake',
-            subtitle: 'Scan products and verify physical quantities',
-            onTap: () => context.pushNamed(AppRouteName.stocktake),
-          ),
-          const SizedBox(height: 10),
-          _ManagementTile(
-            icon: Icons.warning_amber_rounded,
-            title: 'Inventory alerts',
-            subtitle: 'Low-stock products that need replenishment',
-            onTap: () => context.pushNamed(AppRouteName.lowStockAlerts),
-          ),
-          const SizedBox(height: 10),
-          _ManagementTile(
-            icon: Icons.people_outline_rounded,
-            title: 'Customers',
-            subtitle: 'Customer list and purchase history',
-            onTap: () => context.pushNamed(AppRouteName.customerManagement),
-          ),
+          if (auth.hasPermission('products.view')) ...[
+            _ManagementTile(
+              icon: Icons.inventory_2_outlined,
+              title: 'Products',
+              subtitle: 'Product catalog and stock levels',
+              onTap: () => context.pushNamed(AppRouteName.productManagement),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (auth.hasPermission('inventory.view')) ...[
+            _ManagementTile(
+              icon: Icons.warehouse_outlined,
+              title: 'Inventory',
+              subtitle: canManageMultipleBranches
+                  ? 'Overview and inventory by branch'
+                  : 'Inventory at your managed branch',
+              onTap: () => context.pushNamed(AppRouteName.inventoryManagement),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (auth.hasPermission('inventory.create')) ...[
+            _ManagementTile(
+              icon: Icons.fact_check_outlined,
+              title: 'Stocktake',
+              subtitle: 'Scan products and verify physical quantities',
+              onTap: () => context.pushNamed(AppRouteName.stocktake),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (auth.hasPermission('inventory.view')) ...[
+            _ManagementTile(
+              icon: Icons.warning_amber_rounded,
+              title: 'Inventory alerts',
+              subtitle: 'Low-stock products that need replenishment',
+              onTap: () => context.pushNamed(AppRouteName.lowStockAlerts),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (auth.hasPermission('customers.view'))
+            _ManagementTile(
+              icon: Icons.people_outline_rounded,
+              title: 'Customers',
+              subtitle: 'Customer list and purchase history',
+              onTap: () => context.pushNamed(AppRouteName.customerManagement),
+            ),
           const SizedBox(height: 18),
           const Text(
             'Account & utilities',

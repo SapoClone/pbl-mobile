@@ -42,6 +42,11 @@ import '../core/di/di.dart';
 import '../features/authentication/data/repository/authentication_repository.dart';
 import 'route_const.dart';
 
+String? _requirePermission(String permission) =>
+    getIt<AuthenticationRepository>().hasPermission(permission)
+    ? null
+    : AppRoutePath.more;
+
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
 );
@@ -111,23 +116,27 @@ final goRouterProvider = Provider((ref) {
       GoRoute(
         name: AppRouteName.home,
         path: AppRoutePath.home,
+        redirect: (context, state) => _requirePermission('dashboard.view'),
         pageBuilder: (context, state) => const CupertinoPage(child: HomePage()),
       ),
       GoRoute(
         name: AppRouteName.orderManagement,
         path: AppRoutePath.orderManagement,
+        redirect: (context, state) => _requirePermission('orders.view'),
         pageBuilder: (context, state) =>
             const CupertinoPage(child: OrderManagementPage()),
       ),
       GoRoute(
         name: AppRouteName.orderFilter,
         path: AppRoutePath.orderFilter,
+        redirect: (context, state) => _requirePermission('orders.view'),
         pageBuilder: (context, state) =>
             const CupertinoPage(child: OrderFilterPage()),
       ),
       GoRoute(
         name: AppRouteName.orderDetail,
         path: AppRoutePath.orderDetail,
+        redirect: (context, state) => _requirePermission('orders.view'),
         pageBuilder: (context, state) {
           final order = state.extra is OrderSummary
               ? state.extra as OrderSummary
@@ -148,12 +157,19 @@ final goRouterProvider = Provider((ref) {
       GoRoute(
         name: AppRouteName.productManagement,
         path: AppRoutePath.productManagement,
+        redirect: (context, state) => _requirePermission('products.view'),
         pageBuilder: (context, state) =>
             const CupertinoPage(child: ProductManagementPage()),
       ),
       GoRoute(
         name: AppRouteName.productEditor,
         path: AppRoutePath.productEditor,
+        redirect: (context, state) {
+          final isEditing = state.extra is ProductItem;
+          return _requirePermission(
+            isEditing ? 'products.update' : 'products.create',
+          );
+        },
         pageBuilder: (context, state) => CupertinoPage(
           child: ProductEditorPage(product: state.extra as ProductItem?),
         ),
@@ -161,6 +177,7 @@ final goRouterProvider = Provider((ref) {
       GoRoute(
         name: AppRouteName.productDetail,
         path: AppRoutePath.productDetail,
+        redirect: (context, state) => _requirePermission('products.view'),
         pageBuilder: (context, state) => CupertinoPage(
           child: ProductDetailPage(product: state.extra! as ProductItem),
         ),
@@ -168,24 +185,28 @@ final goRouterProvider = Provider((ref) {
       GoRoute(
         name: AppRouteName.productScan,
         path: AppRoutePath.productScan,
+        redirect: (context, state) => _requirePermission('products.view'),
         pageBuilder: (context, state) =>
             const CupertinoPage(child: ProductScanPage()),
       ),
       GoRoute(
         name: AppRouteName.inventoryManagement,
         path: AppRoutePath.inventoryManagement,
+        redirect: (context, state) => _requirePermission('inventory.view'),
         pageBuilder: (context, state) =>
             const CupertinoPage(child: InventoryManagementPage()),
       ),
       GoRoute(
         name: AppRouteName.inventoryList,
         path: AppRoutePath.inventoryList,
+        redirect: (context, state) => _requirePermission('inventory.view'),
         pageBuilder: (context, state) =>
             const CupertinoPage(child: InventoryListPage()),
       ),
       GoRoute(
         name: AppRouteName.inventoryDetail,
         path: AppRoutePath.inventoryDetail,
+        redirect: (context, state) => _requirePermission('inventory.view'),
         pageBuilder: (context, state) => CupertinoPage(
           child: InventoryDetailPage(item: state.extra! as InventoryItem),
         ),
@@ -193,12 +214,14 @@ final goRouterProvider = Provider((ref) {
       GoRoute(
         name: AppRouteName.stocktake,
         path: AppRoutePath.stocktake,
+        redirect: (context, state) => _requirePermission('inventory.create'),
         pageBuilder: (context, state) =>
             const CupertinoPage(child: StocktakePage()),
       ),
       GoRoute(
         name: AppRouteName.stocktakeConfirmation,
         path: AppRoutePath.stocktakeConfirmation,
+        redirect: (context, state) => _requirePermission('inventory.create'),
         pageBuilder: (context, state) => CupertinoPage(
           child: BlocProvider.value(
             value: state.extra! as StocktakeCubit,
@@ -209,18 +232,21 @@ final goRouterProvider = Provider((ref) {
       GoRoute(
         name: AppRouteName.lowStockAlerts,
         path: AppRoutePath.lowStockAlerts,
+        redirect: (context, state) => _requirePermission('inventory.view'),
         pageBuilder: (context, state) =>
             const CupertinoPage(child: InventoryAlertPage()),
       ),
       GoRoute(
         name: AppRouteName.customerManagement,
         path: AppRoutePath.customerManagement,
+        redirect: (context, state) => _requirePermission('customers.view'),
         pageBuilder: (context, state) =>
             const CupertinoPage(child: CustomerManagementPage()),
       ),
       GoRoute(
         name: AppRouteName.customerDetail,
         path: AppRoutePath.customerDetail,
+        redirect: (context, state) => _requirePermission('customers.view'),
         pageBuilder: (context, state) => CupertinoPage(
           child: CustomerDetailPage(customer: state.extra! as CustomerItem),
         ),
@@ -228,6 +254,7 @@ final goRouterProvider = Provider((ref) {
       GoRoute(
         name: AppRouteName.reports,
         path: AppRoutePath.reports,
+        redirect: (context, state) => _requirePermission('reports.view'),
         pageBuilder: (context, state) =>
             const CupertinoPage(child: ReportPage()),
       ),
@@ -235,6 +262,11 @@ final goRouterProvider = Provider((ref) {
         name: AppRouteName.reportDetail,
         path: AppRoutePath.reportDetail,
         redirect: (context, state) {
+          if (!getIt<AuthenticationRepository>().hasPermission(
+            'reports.view',
+          )) {
+            return AppRoutePath.more;
+          }
           final type = state.extra as ReportDetailType?;
           if (type == ReportDetailType.branches &&
               !getIt<AuthenticationRepository>().canManageMultipleBranches) {
@@ -264,7 +296,8 @@ final goRouterProvider = Provider((ref) {
         name: AppRouteName.changeBranch,
         path: AppRoutePath.changeBranch,
         redirect: (context, state) =>
-            getIt<AuthenticationRepository>().canManageMultipleBranches
+            getIt<AuthenticationRepository>().canManageMultipleBranches &&
+                getIt<AuthenticationRepository>().hasPermission('settings.view')
             ? null
             : AppRoutePath.profile,
         pageBuilder: (context, state) =>
